@@ -50,18 +50,19 @@ CONTROL LATERAL  ── controlLateral.m (selector)
 │   ├─ Ensayos ........ parametrosLQR · ensayoNivelesLQR · comparativaE3
 │   └─ Cierre ......... sensibilidadQR · robustezLQR · sensoresLQR(_pesos) · pruebaE5_LQR
 │                       (simularE3_conDelta · simularE3_robusto · simularE3_estimado)
-└─ 4 MPC  [en construcción] ── parametrosMPC
+└─ 4 MPC ............. controlLateralMPC · resolverQP · parametrosMPC
     ├─ N1 Previsión de curvatura ...... previewCurvatura · verPistaYCurvatura · pruebaNivel1_preview
     ├─ N2 Predicción condensada ....... matricesPrediccion · pruebaNivel2_prediccion
     ├─ N3 Coste y QP sin restricciones  equilibrioCurva · construirQP_MPC · pruebaNivel3_MPCvsLQR
-    ├─ N4 Restricciones de volante .... construirQP_MPC  (pendiente: resolverQP, prueba)
-    └─ N5 Agarre (restricción blanda) . construirQP_MPC  (pendiente)
+    ├─ N4 Restricciones de volante .... construirQP_MPC + resolverQP (quadprog) · pruebaNivel4_restricciones
+    └─ N5 MPC completo en E3 .......... controlLateralMPC (+ variante agarre) · pruebaMPC_E3
+                                        (simularE3_conTelemetria)
 ```
 
 | `p.elegir_modelo` | 1 | 2 | 3 | 4 |
 |---|---|---|---|---|
-| Método | Pure Pursuit | Stanley | LQR (nivel 0–4) | MPC *(pendiente)* |
+| Método | Pure Pursuit | Stanley | LQR (nivel 0–4) | MPC |
 
-**Ejecutar:** las pruebas oficiales desde `proyecto_scv.mlx`. Los ensayos (`ensayoNivelesLQR`, `comparativaE3`, `sensibilidadQR`, `pruebaNivel1_preview`…) se lanzan por nombre desde la ventana de comandos con `matlab/` como carpeta actual; cargan sus parámetros solos.
+**Ejecutar:** las pruebas oficiales desde `proyecto_scv.mlx`. Los ensayos (`ensayoNivelesLQR`, `comparativaE3`, `sensibilidadQR`, `pruebaMPC_E3`…) se lanzan por nombre desde la ventana de comandos con `matlab/` como carpeta actual; cargan sus parámetros solos.
 
 **Requisitos:** MATLAB + Control System Toolbox (`dlqr`, niveles 0–2 del LQR). Optimization Toolbox (`quadprog`) para el MPC con restricciones.
