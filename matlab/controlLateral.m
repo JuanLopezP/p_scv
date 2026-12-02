@@ -7,7 +7,7 @@ function [delta, mem] = controlLateral(est, path, p, mem)
     elseif p.elegir_modelo == 3
         [delta, mem] = controlLateralLQR_niveles(est, path, p, mem);
     elseif p.elegir_modelo == 4
-        %Para el MPC
+        [delta, mem] = controlLateralMPC(est, path, p, mem);
     else
         error('Método lateral no válido o no elegido')
     end 
