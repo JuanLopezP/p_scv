@@ -15,8 +15,7 @@ En conjunto, la asignatura combina conocimientos de automoción, control automá
 ```
 p_scv/
 ├── matlab/              código (planta, controladores, simuladores, ensayos) + proyecto_scv.mlx
-├── docs/                memoria por secciones, apuntes y contexto de implementación
-└── temario_practicas/   material del profesor (T0–T4, P1–P5, lecturas)
+└── docs/                memoria por secciones, apuntes y contexto de implementación
 ```
 
 ## Mapa rápido de `matlab/`
@@ -66,3 +65,23 @@ CONTROL LATERAL  ── controlLateral.m (selector)
 **Ejecutar:** las pruebas oficiales desde `proyecto_scv.mlx`. Los ensayos (`ensayoNivelesLQR`, `comparativaE3`, `sensibilidadQR`, `pruebaMPC_E3`…) se lanzan por nombre desde la ventana de comandos con `matlab/` como carpeta actual; cargan sus parámetros solos.
 
 **Requisitos:** MATLAB + Control System Toolbox (`dlqr`, niveles 0–2 del LQR). Optimization Toolbox (`quadprog`) para el MPC con restricciones.
+
+---
+
+## Compatibilidad con el código del profesor
+
+La planta conserva la interfaz original `z_next = pasoDinamico(z, u, p, dt)`, con `z = [X, Y, psi, vx, vy, r]` y `u = [Fx, delta]`. Diferencias deliberadas respecto a las prácticas:
+
+| Archivo | Original (prácticas) | En este repo | Motivo |
+|---|---|---|---|
+| `controlVelocidadSimple.m` | `(v_ref, vx, e_int, dt, p)`, ganancia en `p.Kp_v` | `(v_ref, vx, e_int, dt, ctrl, p)`, ganancias en `ctrl.Kp`, `ctrl.Ki` | PI con anti-windup (no integra con el actuador saturado). Un `simularE*` original que llame con 5 argumentos dará error: usar los `simularE*` de este repo. |
+
+<!-- TODO Juan: añadir aquí cualquier otro cambio de firma o de nombre (p. ej. simularE5 vs simularE4 de la P5). -->
+
+## Licencia
+
+- **Código** (`matlab/`, `competicion/`): [MIT](LICENSE).
+- **Documentación y figuras** (`docs/`, figuras y tablas generadas): [CC BY 4.0](LICENSE-docs).
+- **Excepción:** los archivos de código base proporcionados por el profesorado de la asignatura en las prácticas P1–P5 (p. ej. `pasoDinamico.m`, `pasoCinematico.m`, `simularE1–E5.m`, `animarE1–E5.m`, `generarPista.m`) se incluyen, con sus modificaciones, para poder ejecutar y evaluar el proyecto; sus partes originales pertenecen a sus autores y no quedan cubiertas por la licencia MIT. 
+
+Si usas este trabajo, cítalo con los datos de [`CITATION.cff`](CITATION.cff).

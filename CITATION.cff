@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "Si usas este trabajo, cítalo con estos metadatos."
+type: software
+title: "Control lateral de un monoplaza Formula Student Driverless en MATLAB: Pure Pursuit, Stanley, LQR y MPC"
+abstract: >-
+  Proyecto de la asignatura Sistemas de Control de Vehículos (Universidad de Málaga, curso 2026/27).
+  A partir de la planta dinámica de bicicleta de las prácticas, se implementan y comparan
+  controladores laterales (Pure Pursuit, Stanley, LQR por niveles con gain scheduling y MPC
+  con restricciones) en las pruebas simuladas E1–E5.
+authors:
+  - family-names: "López Puebla"
+    given-names: "Juan"
+repository-code: "https://github.com/JuanLopezP/p_scv"
+license: MIT
+version: "0.9.0"
+keywords:
+  - MATLAB
+  - Formula Student
+  - vehicle dynamics
+  - path tracking
+  - LQR
+  - model predictive control
