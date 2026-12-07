@@ -1,4 +1,29 @@
-# Vídeos
+# =====================================================================
+#  .gitignore - Proyecto SCV (MATLAB)
+# =====================================================================
+
+# ---- Material del profesor y bibliografía con copyright -------------
+# Se conserva solo en local; no se redistribuye.
+temario_practicas/
+
+# ---- MATLAB: autoguardados y temporales -----------------------------
+*.asv
+*.autosave
+*.m~
+*.mlx.autosave
+*.slxc
+*.mex*
+slprj/
+sccprj/
+codegen/
+octave-workspace
+
+# ---- MATLAB: resultados generados -----------------------------------
+# Los .mat de resultados se regeneran ejecutando los ensayos.
+# Si algún .mat es una entrada necesaria, añádelo con: git add -f
+*.mat
+
+# ---- Vídeos (pesados; generados por animarEx) -----------------------
 *.mp4
 *.mov
 *.avi
@@ -7,8 +32,14 @@
 *.wmv
 *.m4v
 
-# Presentaciones
+# ---- Presentaciones -------------------------------------------------
 *.ppt
 *.pptx
 *.odp
 *.key
+
+# ---- Sistema operativo y editores -----------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*
