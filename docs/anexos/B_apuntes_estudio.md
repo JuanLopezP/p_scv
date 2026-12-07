@@ -154,7 +154,7 @@ $$
 
 - A alta velocidad tenemos que aumentar la distancia $L_d$  ya que la distancia que recorremos en cada instante es mayor y por lo tanto tenemos que tener en cuenta esa distancia que recorremos mientras ajustamos el giro del volante.
 
-![alt text](image.png)
+![Pure Pursuit oscilando con L_d pequeña](B_pure_pursuit_oscilacion_Ld_pequena.png)
 
 ### 2.6 Fuentes
 - P4, *Seguimiento de trayectoria* (D. Rodríguez).

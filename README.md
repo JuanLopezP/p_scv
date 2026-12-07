@@ -15,13 +15,13 @@ En conjunto, la asignatura combina conocimientos de automoción, control automá
 ```
 p_scv/
 ├── matlab/              código (planta, controladores, simuladores, ensayos) + proyecto_scv.mlx
-└── docs/                memoria por secciones, apuntes y contexto de implementación
+└── docs/                memoria (00–06), anexos y figuras; índice en docs/README.md
 ```
 
 ## Mapa rápido de `matlab/`
 
 > Punto de entrada: **`proyecto_scv.mlx`** (una sección por prueba, E1–E5).
-> Explicación completa de cada archivo y de cada nivel: **[docs/contexto_implementacion.md](docs/contexto_implementacion.md)**.
+> Explicación completa de cada archivo y de cada nivel: **[docs/anexos/A_mapa_codigo.md](docs/anexos/A_mapa_codigo.md)**.
 
 ```
 simularEx ──▶ controlLateral (p.elegir_modelo) ──▶ u = [Fx; delta] ──▶ pasoDinamico

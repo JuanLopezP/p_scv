@@ -1,6 +1,6 @@
 # Referencias del proyecto
 
-Reunidas de la diapositiva 7 de `evaluacion_intermedia_juan_lopez.pptx`, de las secciones "Fuentes" de `docs/apuntes_estudio.md` y de los hilos del proyecto.
+Reunidas de la diapositiva 7 de `evaluacion_intermedia_juan_lopez.pptx`, de las secciones "Fuentes" de `docs/anexos/B_apuntes_estudio.md` y de los hilos del proyecto.
 Las marcadas con *(externa)* no forman parte del material de la asignatura.
 Las marcadas con *(comprobar)* las he citado de memoria: verifica autores, año y enlace antes de usarlas.
 

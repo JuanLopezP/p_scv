@@ -1,6 +1,6 @@
 # Contexto de implementación: mapa detallado de `matlab/`
 
-Documento de referencia con la explicación de cada archivo MATLAB del proyecto, por bloques. Para una vista rápida, ver el [README](../README.md).
+Documento de referencia con la explicación de cada archivo MATLAB del proyecto, por bloques. Para una vista rápida, ver el [README](../../README.md).
 
 ## Cómo está organizado
 
