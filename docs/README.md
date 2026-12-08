@@ -13,6 +13,7 @@ Memoria del proyecto en documentos cortos (≈ 5 min de lectura cada uno). El de
 | [05_modelo_propuesto](05_modelo_propuesto.md) | Modelo interno (bicicleta en errores) e índice de controladores |
 | ↳ [05a](05a_pure_pursuit_y_stanley.md) · [05b](05b_lqr_por_niveles.md) · [05c](05c_mpc_por_niveles.md) | Pure Pursuit y Stanley · LQR N0–N4 · MPC 1–4 |
 | [06_validacion_resultados](06_validacion_resultados.md) | Comparativa, cierre del LQR, E5 y conclusiones |
+| [nomenclatura](nomenclatura.md) | Qué es cada símbolo, cómo se llama en el código y sus unidades |
 | [referencias](referencias.md) | Bibliografía |
 | [anexos/A_mapa_codigo](anexos/A_mapa_codigo.md) | Qué hace cada archivo de `matlab/` |
 | [anexos/B_apuntes_estudio](anexos/B_apuntes_estudio.md) | Apuntes de estudio (PP, Stanley, modelo en errores, LQR, MPC) |

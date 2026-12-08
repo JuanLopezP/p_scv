@@ -1,44 +1,34 @@
 # 05a. Línea base: Pure Pursuit y Stanley
 
-> Gran parte ya está en el apartado [Resultados detallados](#resultados-detallados) (antes `06_resultados.md`) §1–5. Aquí resumes y enlazas; no lo copies entero.
+<details>
+<summary>Leyenda de símbolos de este documento (clic para abrir)</summary>
 
-## 1. Montaje común de las pruebas
-Ver tabla de [Resultados detallados](#resultados-detallados) §1 (planta, `simularE3`, pista, `dt`, métricas). Interfaz: `[delta, mem] = f(est, path, p, mem)` con selector `controlLateral.m`.
+| Símbolo | Qué es | Unidad |
+|---|---|---|
+| $e_y$ | Error lateral: distancia del CG al centro de la pista (> 0 a la izquierda). *Dónde estoy* | m |
+| $e_\psi$ | Error de orientación $\psi - \psi_{ref}$. *Hacia dónde voy* respecto a la pista | rad |
+| $\delta$ | Ángulo de la dirección (> 0 gira a la izquierda) | rad |
+| $\delta_{max}$ | Tope de la dirección (`p.delta_max` = 0,5) | rad |
+| $v_x$ | Velocidad longitudinal del coche | m/s |
+| $L_d$ | PP: distancia de anticipación, $L_{d0} + k_{Ld} v_x$ (`p.Ld0`, `p.kLd`) | m |
+| $L$ | Batalla: $l_d + l_t$ | m |
+| $\alpha$ (PP) | PP: ángulo entre el coche y el punto objetivo. *No* es la deriva del neumático | rad |
+| $k,\ k_s$ | Stanley: ganancia del error lateral y suavizado a baja velocidad (`p.k_st`, `p.ks_st`) | – |
+| e medio / e máx | Media y máximo de $\lvert e_y \rvert$ en la vuelta (sin los 2 primeros s) | m |
+| $d\delta/dt$ | Velocidad del volante (entre pasos de 2 ms o en ventanas de 50 ms) | rad/s |
+| δ sat. | % del tiempo con el volante en el tope | % |
 
-## 2. Pure Pursuit
-- **Qué quería probar:** ✍️
-- **Qué hice:** `controlLateralPP.m` (ley de la P4, punto de referencia en el CG).
-- **Figura:** `figuras/PP_ey_8ms.png`
-- **Pruebas y ajustes:** ✍️ barrido de v 5–11 m/s (codo a 8–9 m/s); efecto de `Ld0` y `kLd` si los tocaste.
-- **Qué aprendí:** ✍️ Error ≈ 0,6 m en todas las v. Explica por qué: no ve la deriva ni la curvatura.
+Lista completa, con el nombre de cada variable en el código: [nomenclatura](nomenclatura.md).
+</details>
 
-> ✍️ Incidencia (1–2 líneas): el resultado a 8 m/s salió por error de sección del livescript (E5 pisaba `p`). Fuente: `PROCEDIMIENTO_LQR.md` §10.
 
-## 3. Stanley
-- **Qué quería probar:** ✍️
-- **Qué hice:** `controlLateralStanley.m` (Thrun et al. 2006, §9.2, ec. 7).
-- **Figura:** `figuras/pp_vs_stanley.png`
-- **Pruebas y ajustes:** ✍️ ajuste de k y k_s ([Resultados detallados](#resultados-detallados) §4); diagnóstico del pico a 10 m/s ([Resultados detallados](#resultados-detallados) §5.1).
-- **Qué aprendí:** ✍️ Mejor a 7–8 m/s; pico de 1,05 m a 10 m/s.
-
-> ⚠️ Corrige la conclusión de [Resultados detallados](#resultados-detallados) §3: los 33 rad/s de dδ/dt son vibración, no giro sostenido (1–2 rad/s en ventana de 50 ms). Fuente: `LEEME_MPC.md` §3.
-
-## 4. Qué deja pendiente la línea geométrica
-> ✍️ 3 líneas: sin modelo dinámico ni anticipación de la curva → motiva el LQR. Fuente: `comparativa_escalera.md` §2.
-
----
-
-## Resultados detallados
-
-> Texto íntegro del antiguo `06_resultados.md` (06 · Resultados: control lateral en Autocross (E3)). Los apartados de arriba lo resumen.
-
-### 1. Montaje de las pruebas
+## 1. Montaje de las pruebas
 
 | Elemento | Valor | Origen |
 |---|---|---|
-| Planta | `pasoDinamico` (bicicleta dinámica, neumático lineal con saturación), sin modificar | P2 / P4 del profesor |
-| Simulador | `simularE3` sin modificar | P4 del profesor |
-| Pista | `generarPista(3.0)`: carril de 3 m de ancho | P4 del profesor |
+| Planta | `pasoDinamico` (bicicleta dinámica, neumático lineal con saturación), sin modificar | P2 / P4 (base de la asignatura) |
+| Simulador | `simularE3` sin modificar | P4 (base de la asignatura) |
+| Pista | `generarPista(3.0)`: carril de 3 m de ancho | P4 (base de la asignatura) |
 | Paso de integración | `p.dt = 0.002` s | Live Script |
 | Control longitudinal | PI de velocidad (`p.Kp_v = 800`, `p.Ki_v = 200`), consigna constante `p.v_set` | P4 |
 | Estado inicial | Primer punto de la pista, orientado hacia el segundo, `vx = 0,5·v_set` | P4 |
@@ -51,44 +41,58 @@ Ver tabla de [Resultados detallados](#resultados-detallados) §1 (planta, `simul
 
 - `controlLateralPP.m`: Pure Pursuit de la P4 (sin cambios en la ley).
 - `controlLateralStanley.m`: Stanley (sección 3).
-- `controlLateral.m`: selector. `simularE3` sigue llamando a `controlLateral`, así que la interfaz del profesor no cambia.
+- `controlLateral.m`: selector. `simularE3` sigue llamando a `controlLateral`, así que la interfaz original no cambia.
 
-### 2. Línea base: Pure Pursuit
+## 2. Línea base: Pure Pursuit
 
-Ley (Coulter, 1992; P4): δ = atan(2L·sin α / L_d), con L_d = `p.Ld0 + p.kLd·vx` (`Ld0 = 2` m, `kLd = 0,3` s). Particularidad de la P4: el punto de referencia es el **CG** (`est.X`, `est.Y`), no el eje trasero del PP clásico.
+Ley (Coulter, 1992, y P4): δ = atan(2L·sin α / L_d), con L_d = `p.Ld0 + p.kLd·vx` (`Ld0 = 2` m, `kLd = 0,3` s). Particularidad de la P4: el punto de referencia es el **CG** (`est.X`, `est.Y`), no el eje trasero del PP clásico.
 
-### 3. Implementación de Stanley
+**Qué quería probar:** el comportamiento del Pure Pursuit a diferentes velocidades y con diferentes configuraciones de $L_d$ (look-ahead). En cada paso se traza el arco de circunferencia que va desde el CG hasta el punto objetivo, y la dirección se ajusta para seguir ese arco. Como se recalcula en cada paso, es el arco que seguiría el coche si nada cambiara. La idea es probar primero con una distancia fija y luego hacer que dependa de la velocidad, de forma que a mayor velocidad miro más lejos y a menor velocidad más cerca.
 
-#### 3.1 Ley de control
+**Pruebas y ajustes:** al probar distintas $L_d$ aparecen sobreoscilaciones al tratar de seguir la trayectoria, y dependen mucho de $L_d$. Con una $L_d$ pequeña el coche busca el punto, se pasa y tiene que volver a corregir.
 
-Fuente: Thrun et al. (2006), §9.2, ec. 7. El término de suavizado k_s se añade en Hoffmann et al. (2007); no está en la ec. 7.
+![Pure Pursuit oscilando con L_d pequeña](figuras/PP_oscilacion_Ld_pequena.png)
 
-Con nuestra convención (e_y > 0 a la izquierda del path; e_ψ = ψ − ψ_ref; δ > 0 gira a la izquierda en `pasoDinamico`):
+**Por qué tiene estas limitaciones:**
+- **Recorta las curvas.** Al tener el punto objetivo lejos, la cuerda que va del coche a ese punto pasa por dentro de la curva. Stanley y el LQR lo evitan porque miden el error donde está el coche, no en un punto lejano.
+- **No ve la deriva.** Los cálculos se hacen con un modelo cinemático, pero `pasoDinamico` sí tiene deriva en las ruedas. Si en una curva el neumático satura, el controlador no lo sabe y no aplica ninguna corrección.
+
+**Resultado:** en la gráfica vemos el error lateral a diferentes velocidades en la pista de la E3. Entre 7 y 10 m/s el error máximo se queda en unos 0,6 m y apenas cambia con la velocidad, porque es un error geométrico. Sin embargo, a 11 m/s el error máximo ya pasa de 1 m respecto del centro de la pista.
+
+Conviene separar los dos errores. El error positivo es el coche recortando la curva más cerrada, y por eso no varía mucho con la velocidad, porque el coche recorta más o menos igual a todas las velocidades. El que sí cambia es el negativo, que es el coche yéndose hacia el exterior al salir de la curva. Empieza a crecer a 9–10 m/s y a 11 m/s se dispara (−1,15 m). Esto pasa por la saturación de los neumáticos: el coche no gira lo que el PP pide y se acaba abriendo sin conseguir seguir la trayectoria.
+
+![Error lateral de PP a varias velocidades](figuras/PP_ey_vs_v.png)
+
+*Figura: bucle con `simularE3` y `q.elegir_modelo = 1` para `vs = [7 8 9 10 11]`, guardada en `docs/figuras/PP_ey_vs_v.png`.*
+
+
+## 3. Stanley
+
+Ley (Thrun et al., 2006, §9.2, ec. 7, con el término $k_s$ de Hoffmann et al., 2007):
 
 $$
 \delta = -\,e_\psi \;-\; \arctan\!\left(\frac{k\, e_{y,f}}{k_s + v_x}\right), \qquad |\delta| \le \delta_{max}
 $$
 
-| Paso | Cálculo en `controlLateralStanley.m` |
+**Qué quería probar:** si un controlador que corrige el error donde está el coche, y no en un punto lejano, deja de recortar las curvas. Stanley mira el eje delantero y suma dos correcciones. Una corrige hacia dónde apunta el coche ($e_\psi$) y la otra corrige lo desplazado que está ($e_y$). Con $k$ elijo cuánto peso le doy al error lateral, y $k_s$ evita volantazos a baja velocidad.
+
+**Cómo lo implementé** (`controlLateralStanley.m`):
+
+| Paso | Qué hace |
 |---|---|
-| Punto de referencia | Eje delantero: X_f = X + l_d·cos ψ, Y_f = Y + l_d·sin ψ |
-| Error lateral y rumbo del path | `[e_y, psi_ref] = errorLateral(Xf, Yf, path)` (punto más cercano y tangente del segmento) |
-| Error de rumbo | e_ψ = ψ − ψ_ref, envuelto a [−π, π] con `atan2(sin, cos)` |
-| Término de rumbo | `d_rumbo = -e_psi` (morro girado a la izquierda → girar a la derecha) |
-| Término lateral | `d_lat = -atan(k·e_y/(k_s + vx))` (coche a la izquierda → girar a la derecha) |
-| Saturación | ±`p.delta_max` |
+| Punto de referencia | El eje delantero: $X_f = X + l_d\cos\psi$, $Y_f = Y + l_d\sin\psi$ |
+| Errores | `errorLateral(Xf, Yf, path)` me da $e_y$ y la dirección de la pista $\psi_{ref}$ |
+| Corrección de rumbo | `-e_psi`. Si el morro apunta a la izquierda, giro a la derecha |
+| Corrección lateral | `-atan(k·e_y/(k_s + vx))`. Si estoy a la izquierda, giro a la derecha |
+| Tope | $\pm\delta_{max}$ |
 
-**Signos frente a otras fuentes.** En Thrun (2006) y en Ding (Medium), los dos términos aparecen con signo + porque allí ψ(t) se define como rumbo del path menos rumbo del vehículo, y el error lateral tiene el sentido contrario. Es la misma ley con otra convención.
+**Signos.** En Thrun (2006) los dos términos llevan signo +, porque allí los errores se definen al revés. Es la misma ley con otra convención. Lo comprobé con el coche paralelo a la pista y desplazado a la izquierda: sale $\delta < 0$, gira a la derecha, que es lo correcto.
 
-**Comprobación de signo.** Con el coche paralelo al path y desplazado a la izquierda (e_ψ = 0, e_y > 0), sale δ < 0. Además, el coche completa la vuelta en todas las velocidades probadas.
+**Cambio en el código base:** la función original de `errorLateral` solo devolvía el error lateral $e_y$. Stanley necesita también la dirección de la pista $\psi_{ref}$, así que le añadí una segunda salida: `[e_y, psi_ref] = errorLateral(x, y, path)`. Las llamadas que ya existían, como la de `simularE3`, piden solo la primera salida y siguen funcionando igual.
 
-#### 3.2 Riesgo de integración
+**Riesgo de integración:** si se usa la versión original de `errorLateral`, Stanley se queda sin $\psi_{ref}$ y falla.
 
-`errorLateral` ahora devuelve una segunda salida (`tang`, el rumbo del path). Las llamadas existentes, que piden una sola salida (`ECT(k) = errorLateral(...)` en `simularE3`), siguen funcionando. **Riesgo:** si el profesor evalúa con su propia versión de `errorLateral`, Stanley se quedaría sin `psi_ref`. Para evitarlo se puede mover ese cálculo a una función propia (p. ej. `errorStanley.m`). *[Decidir y justificar.]*
-
-### 4. Ajuste de ganancias de Stanley
-
-Barrido a 10 m/s, simulado en Octave con los mismos `.m`. Reproduce los valores de MATLAB con k = 2 (0,08 / 1,09 m) y k = 5 (0,06 / 1,05 m).
+**Pruebas y ajustes:** Realicé un barrido de diferentes ganancias para observar si se mejoraba el comportamiento variando $k$ y $k_s$ a una velocidad fija de 10 m/s:
 
 | k [1/s] | k_s = 0,5 | k_s = 1 | k_s = 3 |
 |---|---|---|---|
@@ -100,66 +104,57 @@ Barrido a 10 m/s, simulado en Octave con los mismos `.m`. Reproduce los valores 
 
 *(error medio / máximo, en m)*
 
-**Resultado.**
-- Al subir k, el error medio baja a menos de la mitad (de 0,12 a 0,05 m), pero el máximo apenas cambia (de 1,11 a 1,03 m).
-- k_s casi no influye a estas velocidades: con v_x ≈ 10 m/s, sumarle de 0,5 a 3 m/s cambia poco el denominador. Su función es evitar volantazos a baja velocidad, no ajustar la respuesta en carrera.
+- Al subir $k$ el error medio baja a menos de la mitad (de 0,12 a 0,05 m), pero el máximo apenas cambia (de 1,11 a 1,03 m). Por tanto ajustando ganancias no arreglo el pico de la parte negativa.
+- $k_s$ casi no influye a 10 m/s, porque sumar 0,5–3 al denominador cambia poco. Sirve a baja velocidad, no en carrera.
+- Me quedo con $k$ = 5 y $k_s$ = 1. Subir a $k$ = 8 mejora poco y no he probado cómo se comporta con ruido o retardos.
 
-**Elección:** k = 5 1/s y k_s = 1 m/s. *(Opinión de diseño: k = 8 mejora poco y no se ha comprobado la robustez frente a ruido ni retardos, que la simulación no incluye.)*
+**Por qué tiene estas limitaciones:**
+- **Supone que el neumático no deriva**, igual que el PP. A 10 m/s, en la horquilla, la aceleración lateral llega a 1,43 g, casi el límite que da $\mu$ = 1,5. El neumático satura y el coche gira menos de lo que la ley espera. El error crece, Stanley pide todavía más volante y el volante se va al tope.
+- **Lo que pensé al principio y era falso:** al contrario que el PP, Stanley corrige el error que tiene en ese momento y no se anticipa a la curva. Pensaba que por eso aparecía el pico. Sin embargo, si fuese así también se vería a otras velocidades, y no ocurre: de 7 a 9 m/s el pico de Stanley es más pequeño que el del PP (0,14 m frente a 0,60 m a 7 m/s). Por eso se descarta esta causa. El problema aparece solo cuando el neumático satura.
 
-### 5. Comparación Pure Pursuit frente a Stanley
+![Error lateral de Stanley a varias velocidades](figuras/ST_ey_delta_vs_v.png)
 
-Datos de MATLAB (Stanley con k = 5, k_s = 1).
+Se observa como Stanley tiene un error positivo mucho menor que el PP porque no recorta en las curvas. En cambio, el error negativo (el coche abriéndose hacia fuera) aparece antes y es mayor que en el PP: −0,30 m a 9 m/s y −1,05 m a 10 m/s, frente a −0,08 y −0,27 m del PP. A 10 m/s los neumáticos saturan, el error crece y Stanley pide cada vez más volante hasta llegar al máximo de 0,5 rad, donde se queda pegado casi medio segundo. Justo después aparece el pico de error.
+
+## 4. Comparación Pure Pursuit frente a Stanley
+
+Datos de MATLAB, Stanley con $k$ = 5 y $k_s$ = 1.
 
 | v_set | PP: medio / máx. [m] | Stanley: medio / máx. [m] | Vuelta PP / Stanley [s] |
 |---|---|---|---|
-| 7 m/s (25 km/h) | 0,10 / 0,60 | 0,03 / 0,14 | 30,0 / 30,2 |
-| 8 m/s (29 km/h) | 0,10 / 0,62 | 0,03 / 0,11 | 26,3 / 26,4 |
-| 9 m/s (32 km/h) | 0,10 / 0,63 | 0,03 / 0,30 | 23,4 / 23,5 |
-| 10 m/s (36 km/h) | 0,10 / 0,61 | 0,06 / 1,05 | 21,1 / 21,3 |
+| 7 m/s | 0,10 / 0,60 | 0,03 / 0,14 | 30,0 / 30,2 |
+| 8 m/s | 0,10 / 0,62 | 0,03 / 0,11 | 26,3 / 26,4 |
+| 9 m/s | 0,10 / 0,63 | 0,03 / 0,30 | 23,4 / 23,5 |
+| 10 m/s | 0,10 / 0,61 | 0,06 / 1,05 | 21,1 / 21,3 |
 
-*[Añadir figura: e_y(t) de los dos controladores superpuestos a 8 y a 10 m/s, con δ(t) debajo.]*
+![PP frente a Stanley](figuras/pp_vs_stanley.png)
 
-#### 5.1 Diagnóstico del pico de Stanley a 10 m/s
+**Resultado:**
+- **Stanley es mucho más preciso mientras el neumático no satura.** Hasta 9 m/s tiene unas 3 veces menos error medio y un pico entre 2 y 5 veces menor.
+- **A 10 m/s se da la vuelta.** El pico de Stanley (1,05 m) supera al del PP (0,61 m). El PP no persigue el error lateral directamente, así que cuando el neumático satura no se pone a pedir más volante.
+- **El tiempo de vuelta es casi igual** (0,2 s de diferencia como mucho), porque lo marca el control de velocidad, que es el mismo en los dos.
+- Que la planta sea más realista (neumático que satura) castiga justo al controlador que ignora ese efecto.
 
-Simulación de diagnóstico en Octave (mismo código, registrando δ y a_y = v_x·r):
+## 5. Limitaciones de estas pruebas
 
-| | PP 9 | Stanley 9 | PP 10 | Stanley 10 |
-|---|---|---|---|---|
-| a_y máx. [g] | 1,31 | 1,43 | 1,43 | 1,43 |
-| \|δ\| máx. [rad] | 0,26 | 0,50 (satura) | 0,27 | 0,50 (satura) |
-| Tiempo con δ saturado (vuelta) | 0 % | 0,1 % | 0 % | 3,1 % |
-| Tiempo con δ saturado (±1 s del pico) | 0 % | 1 % | 0 % | 34 % |
+- **Velocidad de giro del volante:** el volante de Stanley vibra. Si mido el cambio de δ entre pasos de 2 ms, llega a unos 33 rad/s (el PP a 12–15 rad/s), velocidades impensables para una dirección real. Pero si lo mido en ventanas de 50 ms baja a 1–2 rad/s. Esto quiere decir que el volante va y viene muy rápido con saltos muy pequeños, que en 50 ms se compensan. La causa es que $\psi_{ref}$ da saltos al pasar de un segmento de la pista al siguiente. La planta no limita la velocidad de giro del volante, así que en la simulación no pasa nada, pero en un coche real sería un problema grave.
+- **Sin ruido ni retardos** en los sensores. Stanley usa $e_\psi$ directamente, así que el ruido en $\psi$ le afectaría.
+- **Una sola pista y velocidad constante.** No lo he probado con un perfil de velocidad.
+- **El error se mide en el CG** para los dos, aunque Stanley controla el eje delantero. Es justo para comparar, pero no es lo que Stanley intenta minimizar.
 
-- **Dónde ocurre:** el pico de error aparece en la curva más cerrada de la pista (horquilla), con los dos controladores.
-- **Por qué (Stanley):** a 10 m/s la aceleración lateral llega a ≈ 1,43 g, cerca del límite que da μ = 1,5. La ley de Stanley supone que el neumático no deriva (hipótesis de la ec. 7). Cuando el neumático se acerca a saturación, el coche gira menos de lo que la ley espera, el error crece, la ley pide aún más volante y δ satura. Las ganancias no pueden corregirlo (sección 4).
-- **Descartado como causa principal:** (i) un artefacto de medida: la mayor variación de e entre pasos es de 1,7 cm, sin saltos a la otra rama de la pista; (ii) el desplazamiento del CG hacia el interior por medir en el eje delantero, que es del orden de l_d²/(2R), unos centímetros.
-- **Hipótesis inicial corregida:** se pensó que Stanley "llega tarde" por no anticipar la curva. Los datos de 7 a 9 m/s lo desmienten: por debajo del límite de agarre, el pico de Stanley es entre 2 y 5 veces menor que el de PP.
 
-#### 5.2 Interpretación
+## 6. Conclusiones y siguiente paso
 
-1. **El error de PP es geométrico y casi independiente de la velocidad** (≈ 0,6 m entre 7 y 10 m/s). PP apunta a un punto L_d por delante y, en curva, la cuerda hacia ese punto recorta la trayectoria. Ese error lo fija la geometría (L_d frente al radio de curva), no la dinámica.
-2. **Stanley es mucho más preciso mientras se cumple su hipótesis** (neumático sin deriva): error medio unas 3 veces menor y pico entre 2 y 5 veces menor hasta 9 m/s.
-3. **Cerca del límite de agarre se invierte la ventaja**: a 10 m/s el pico de Stanley (1,05 m) supera al de PP (0,61 m). PP, al no realimentar e_y directamente, no "persigue" el error cuando el neumático satura.
-4. **El tiempo de vuelta es prácticamente igual** (≤ 0,2 s de diferencia), porque lo fija el control longitudinal, que es el mismo en los dos. A 9 m/s, Stanley ofrece la mitad de desvío por el mismo tiempo.
-5. Más realismo físico en la planta (neumático que satura) castiga precisamente al controlador cuya ley ignora ese efecto.
+- El PP tiene un error de unos 0,6 m que casi no cambia con la velocidad, porque recorta las curvas. Es un error geométrico dado por la distancia $L_d$.
+- Stanley no recorta y es mucho más preciso, siempre y cuando el neumático no sature (unas 3 veces menos error medio hasta 9 m/s).
+- Cerca del límite de agarre Stanley es peor. El volante llega al tope y el coche se abre más que con el PP (−1,05 m frente a −0,27 m a 10 m/s).
+- Ninguno de los dos sabe que el neumático deriva ni ve la curva que viene. Por eso el siguiente paso es un controlador con modelo del coche, el LQR (05b).
 
-#### 5.3 Limitaciones de estas pruebas
+**Posibles mejoras a implementar:**
+- Incluir un perfil de velocidad que reduzca v_x antes de la horquilla (a_y ≤ μ·g con margen). Esto es control longitudinal.
+- Limitar la velocidad de giro de δ en Stanley.
 
-- **Velocidad de giro del volante:** Stanley pide variaciones de δ de hasta ≈ 33 rad/s entre pasos (PP ≈ 12–15 rad/s). Ninguna dirección real llega a eso. Viene, sobre todo, de que ψ_ref cambia a saltos entre segmentos del path discretizado. La planta no limita la velocidad del actuador, así que la comparación favorece a Stanley en este aspecto.
-- **Sin ruido ni retardos** en la medida de posición y rumbo. Stanley usa e_ψ directamente y es sensible a ruido en ψ.
-- **Una sola pista** y velocidad constante. No se ha probado con un perfil de velocidad.
-- **El error se mide en el CG** para los dos controladores, aunque Stanley controle el eje delantero. Es una métrica común y justa para comparar, pero no es la que Stanley minimiza.
-- El ajuste y el diagnóstico se hicieron en Octave. Los valores de la tabla 5 se han confirmado en MATLAB.
-
-### 6. Conclusiones y siguiente paso
-
-*[Redacción propia, Juan. Ideas clave: error geométrico de PP frente a límite de agarre de Stanley; elección de controlador según la velocidad a la que se vaya a correr.]*
-
-**Siguientes pasos propuestos:**
-- Perfil de velocidad que reduzca v_x antes de la horquilla (a_y ≤ μ·g con margen). Esto es control longitudinal.
-- Limitar la velocidad de giro de δ en Stanley, o suavizar ψ_ref (por ejemplo, interpolando la tangente), y repetir la tabla 5.
-
-### Referencias
+## Referencias
 
 - Rodríguez Martínez, D. (2026). *P4. Seguimiento de Trayectoria*. Universidad de Málaga.
 - Coulter, R. C. (1992). *Implementation of the Pure Pursuit Path Tracking Algorithm* (CMU-RI-TR-92-01).

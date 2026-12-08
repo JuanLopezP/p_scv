@@ -1,5 +1,25 @@
 # 06. Validación y resultados
 
+<details>
+<summary>Leyenda de símbolos de este documento (clic para abrir)</summary>
+
+| Símbolo | Qué es | Unidad |
+|---|---|---|
+| $e_y$ | Error lateral: distancia del CG al centro de la pista (> 0 a la izquierda). *Dónde estoy* | m |
+| $\delta$ | Ángulo de la dirección (> 0 gira a la izquierda) | rad |
+| $v_x$ | Velocidad longitudinal del coche | m/s |
+| $Q$ | Peso de cada error en el coste (más grande = se corrige más) | – |
+| $R$ | Peso del volante en el coste (más grande = volante más suave) | – |
+| $K$ | Ganancia del LQR: $\delta = -K x + \delta_{ff}$ | – |
+| $a_y$ | Aceleración lateral ($\approx v_x r$), en g | g |
+| e medio / e máx | Media y máximo de $\lvert e_y \rvert$ en la vuelta (sin los 2 primeros s) | m |
+| $d\delta/dt$ | Velocidad del volante (entre pasos de 2 ms o en ventanas de 50 ms) | rad/s |
+| δ sat. | % del tiempo con el volante en el tope | % |
+| t cálculo | Tiempo que tarda el controlador en cada llamada | ms |
+
+Lista completa, con el nombre de cada variable en el código: [nomenclatura](nomenclatura.md).
+</details>
+
 > Comparativa entre métodos, ensayos de cierre (sensibilidad, robustez, sensores), E5 y conclusiones. El detalle de cada nivel está en `05a`–`05c`.
 
 ## 1. Comparativa PP / Stanley / LQR final

@@ -1,5 +1,30 @@
 # 05c. MPC por niveles
 
+<details>
+<summary>Leyenda de símbolos de este documento (clic para abrir)</summary>
+
+| Símbolo | Qué es | Unidad |
+|---|---|---|
+| $x$ | Estado del modelo interno: $[e_y,\ \dot e_y,\ e_\psi,\ \dot e_\psi]$ | – |
+| $e_y$ | Error lateral: distancia del CG al centro de la pista (> 0 a la izquierda). *Dónde estoy* | m |
+| $e_\psi$ | Error de orientación $\psi - \psi_{ref}$. *Hacia dónde voy* respecto a la pista | rad |
+| $\kappa$ | Curvatura de la pista, $1/R$ (0 en recta) | 1/m |
+| $\delta$ | Ángulo de la dirección (> 0 gira a la izquierda) | rad |
+| $Q$ | Peso de cada error en el coste (más grande = se corrige más) | – |
+| $R$ | Peso del volante en el coste (más grande = volante más suave) | – |
+| $S$ | Peso de los cambios de volante $\Delta\delta$ (suavidad) | – |
+| $T_s$ | Periodo del MPC: cada cuánto recalcula (`p.mpc.Ts` = 0,05) | s |
+| $N$ | Horizonte del MPC en pasos; $N T_s$ = segundos que mira al futuro | – |
+| $\Delta\delta_{max}$ | Máxima velocidad de la dirección permitida al MPC (`p.mpc.ddmax`) | rad/s |
+| QP | Problema cuadrático: lo que resuelve el MPC en cada $T_s$ | – |
+| $a_y$ | Aceleración lateral ($\approx v_x r$), en g | g |
+| e medio / e máx | Media y máximo de $\lvert e_y \rvert$ en la vuelta (sin los 2 primeros s) | m |
+| $d\delta/dt$ | Velocidad del volante (entre pasos de 2 ms o en ventanas de 50 ms) | rad/s |
+| t cálculo | Tiempo que tarda el controlador en cada llamada | ms |
+
+Lista completa, con el nombre de cada variable en el código: [nomenclatura](nomenclatura.md).
+</details>
+
 > Fuente principal: `mpc/LEEME_MPC.md` (§2 niveles, §3 resultados) y `apuntes_control_lateral/seccion5_mpc.md`.
 
 ## 1. Qué añade el MPC al LQR
