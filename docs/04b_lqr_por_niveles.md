@@ -1,4 +1,4 @@
-# 05b. Control lateral LQR, nivel a nivel
+# 04b. Control lateral LQR, nivel a nivel
 
 <details>
 <summary>Leyenda de símbolos de este documento (clic para abrir)</summary>
@@ -38,7 +38,7 @@ Lista completa, con el nombre de cada variable en el código: [nomenclatura](nom
 
 > Tabla de todos los niveles: [`figuras/tabla_niveles.md`](figuras/tabla_niveles.md).
 
-> El modelo interno (bicicleta en errores) está en [`05_modelo_propuesto.md`](05_modelo_propuesto.md) §1. La comparativa y el cierre del LQR, en [`06`](06_validacion_resultados.md) §1–2.
+> El modelo interno (bicicleta en errores) está en [`04_modelo_propuesto.md`](04_modelo_propuesto.md) §1. La comparativa y el cierre del LQR, en [`06`](05_validacion_resultados.md) §1–2.
 
 ## 0. Qué es el LQR y cómo lo uso
 
@@ -329,4 +329,4 @@ Es lo esperado. En la E3 el control de velocidad mantiene $v_x$ casi constante, 
 - **Solo mira el presente.** Usa la curvatura del punto donde está el coche, no la de la curva que viene.
 - **No conoce los límites.** El tope del volante lo aplico después, recortando $\delta$. El LQR no lo tiene en cuenta al calcular, y tampoco sabe nada del agarre.
 
-**Siguiente paso: el MPC (05c).** El MPC usa el mismo modelo, pero en cada paso mira la curva que viene y resuelve un problema de optimización que puede incluir los límites del volante y del agarre. Lo que quiero comprobar es si eso mejora algo cerca del límite, partiendo de la base de que ningún controlador lateral puede crear agarre.
+**Siguiente paso: el MPC (04c).** El MPC usa el mismo modelo, pero en cada paso mira la curva que viene y resuelve un problema de optimización que puede incluir los límites del volante y del agarre. Lo que quiero comprobar es si eso mejora algo cerca del límite, partiendo de la base de que ningún controlador lateral puede crear agarre.

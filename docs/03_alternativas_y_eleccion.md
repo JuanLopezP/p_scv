@@ -1,4 +1,4 @@
-# 03. Alternativas de mejora
+# 03. Alternativas de mejora y elección: control lateral
 
 ## 1. Alternativas y elección
 | Alternativa | Impacto (5) | Viabilidad (5) | Compatibilidad (4) | Aprendizaje (4) | Bibliografía (3) | Total |
@@ -9,11 +9,20 @@
 
 > ✍️ Cada nota con una frase de justificación debajo de la tabla. Nada arbitrario.
 
-## 2. Alternativa descartada: modelo de neumático más completo (tracción)
+## 2. Por qué control lateral
+> ✍️ La idea clave: los geométricos ignoran la deriva, que crece con v²/R. Apóyate en el barrido PP 5–11 m/s (codo a 8–9 m/s) y en el límite de agarre ≈ 8,3 m/s en la horquilla.
+> ✍️ Una frase honesta: más realismo o mejor control no crea agarre.
 
-> Movido desde `01_analisis_planta.md` §6.5–6.6.
+**Pruebas que hice antes de elegir:**
+- ✍️ Barrido PP 5–11 m/s: dónde aparece el codo y por qué.
+- ✍️ `experimentos/exp01_motor_vs_agarre.m` y `analisis/limites_agarre_motor.py`: qué limita antes, motor o agarre.
+- ✍️ Lo que probaste de tracción (`traccion/demoTCS_rueda.m`) y por qué quedó como secundaria.
 
-### 2.1. Comparación con modelos más completos
+## 3. Alternativa descartada: modelo de neumático más completo (tracción)
+
+> Movido desde `01_analisis_planta.md` §4.5.
+
+### 3.1. Comparación con modelos más completos
 
 | Modelo | Qué describe | Fuente | ¿En la planta P2? |
 |---|---|---|---|
@@ -45,7 +54,7 @@ $$
 \sqrt{F_x^2 + F_y^2} \le \mu\,F_z
 $$
 
-### 2.2. Ventajas e inconvenientes de modelos más completos
+### 3.2. Ventajas e inconvenientes de modelos más completos
 
 | Nivel | Modelo | Estados nuevos | Parámetros nuevos | Ventaja principal | Inconveniente principal |
 |---|---|---|---|---|---|

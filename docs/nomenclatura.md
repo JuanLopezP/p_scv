@@ -20,7 +20,7 @@ Qué es cada símbolo, cómo se llama en el código y en qué unidades va. Conve
 | $dt$ | Paso de integración (Euler) | `p.dt` | s |
 | $\delta_{max}$ | Tope de la dirección | `p.delta_max` | rad |
 
-## 2. Pista y errores (modelo interno, `05`)
+## 2. Pista y errores (modelo interno, `04`)
 
 | Símbolo | Qué es | Unidad |
 |---|---|---|

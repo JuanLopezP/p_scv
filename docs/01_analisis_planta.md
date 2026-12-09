@@ -8,13 +8,19 @@ Este proyecto se encuentra dentro de la asignatura *Sistemas de Control de Vehí
 
 Su finalidad es estudiar, modelar y evaluar el comportamiento dinámico de un monoplaza de competición Formula Student Driverless mediante simulación en MATLAB.
 
-Se parte del modelo desarrollado en las prácticas P1 (*Dinámica Longitudinal del Vehículo*), P2 (*Dinámica Lateral del Vehículo*), P3 (*Diseño de un controlador ACC*), P4 (*asdf*) y P5 (*adsfas*).
+Se parte del modelo desarrollado en las prácticas P1 (*Dinámica Longitudinal del Vehículo*), P2 (*Dinámica Lateral del Vehículo*), P3 (*Diseño de controlador ACC*), P4 (*Seguimiento de Trayectoria*) y P5 (*Estimación de estado y frenado de emergencia*).
 
 La P1 introduce el movimiento longitudinal del vehículo y un controlador PI de velocidad. Posteriormente, la P2 amplía la planta incorporando la dinámica lateral mediante dos aproximaciones:
 
-- **Modelo de bicicleta cinemático:** describe el movimiento a partir de relaciones geométricas, sin considerar el deslizamiento de los neumáticos para los que se asume un modelo lineal.
+- **Modelo de bicicleta cinemático:** describe el movimiento a partir de relaciones geométricas, sin considerar la deriva de los neumáticos.
 
-- **Modelo de bicicleta dinámico:** incorpora fuerzas laterales de los neumáticos, ángulos de deriva y dinámica de guiñada.
+- **Modelo de bicicleta dinámico:** incorpora fuerzas laterales de los neumáticos (modelo lineal con saturación), ángulos de deriva y dinámica de guiñada.
+
+Las tres prácticas siguientes no modifican la planta, sino que añaden los módulos que la controlan:
+
+- **P3:** diseña un controlador ACC (*Adaptive Cruise Control*) que calcula la fuerza `Fx` para seguir a un coche líder manteniendo una distancia de seguridad.
+- **P4:** introduce el control lateral con un controlador geométrico, el Pure Pursuit, que calcula el ángulo de dirección `delta` a partir de un punto de la trayectoria situado por delante del coche. Es la primera vez que el vehículo controla a la vez la dinámica longitudinal y la lateral.
+- **P5:** sustituye el estado real por uno estimado. Un filtro de Kalman extendido (EKF) combina las medidas ruidosas del GPS y de la IMU, y se añade un frenado de emergencia basado en el tiempo hasta la colisión (TTC).
 
 El modelo dinámico de la P2 constituye la planta base sobre la que se estudiará una mejora específica del comportamiento del monoplaza.
 
@@ -49,7 +55,7 @@ Se nos proporciona dos modelos:
 
 ### 2.2. Vector de estados
 
-El los modelos proporcionados utilizan seis variables de estado:
+Los modelos proporcionados utilizan seis variables de estado:
 
 $$
 z = \begin{bmatrix}
@@ -66,7 +72,7 @@ $$
 | `vy` | Velocidad lateral en el sistema del vehículo | m/s |
 | `r` | Velocidad angular de guiñada | rad/s |
 
-No podemos confundir entre las posiciones globales `X`, `Y` y las velocidades locales `vx`, `vy`. Estas últimas depende del eje x e y del chasis.
+No podemos confundir entre las posiciones globales `X`, `Y` y las velocidades locales `vx`, `vy`. Estas últimas dependen del eje x e y del chasis.
 
 
 
@@ -117,7 +123,7 @@ Los parámetros se agrupan en la estructura `p` y caracterizan las propiedades d
 
 Los valores corresponden a la configuración proporcionada en las prácticas como modelo base.
 
-### 2.5. Interfáz y salida de la planta
+### 2.5. Interfaz y salida de la planta
 
 La función devuelve:
 
@@ -143,21 +149,79 @@ La salida nos da los valores de las variables de estado en el siguiente instante
 
 ---
 
-## 3. Sistemas de referencia
+## 3. Ecuaciones del modelo
 
-*Pendiente de desarrollar: sistemas global y local, orientación `psi` y transformación de velocidades.*
+### 3.1. Sistemas de referencia
 
-## 4. Modelo cinemático
+Se usan dos sistemas de ejes:
 
-*Pendiente de desarrollar: geometría del modelo de bicicleta, ángulo `beta` y ecuaciones cinemáticas.*
+- **Global (mapa):** fijo en la pista. En él se miden la posición del CG $(X, Y)$ y la orientación $\psi$, que es el ángulo entre el eje $X$ del mapa y el eje longitudinal del coche (positivo en sentido antihorario, o sea, girando a la izquierda).
+- **Local (chasis):** va pegado al coche y gira con él. El eje $x$ apunta hacia delante y el eje $y$ hacia la izquierda. En él se miden $v_x$, $v_y$ y las fuerzas de los neumáticos.
 
-## 5. Modelo dinámico
+Las fuerzas se calculan en ejes del chasis, pero la posición se integra en ejes del mapa. Por tanto hay que girar la velocidad un ángulo $\psi$:
 
-*Pendiente de desarrollar: dinámica longitudinal, lateral y de guiñada mediante Newton-Euler.*
+$$
+\dot X = v_x\cos\psi - v_y\sin\psi
+\qquad
+\dot Y = v_x\sin\psi + v_y\cos\psi
+\qquad
+\dot\psi = r
+$$
 
-## 6. Modelo de neumáticos
+Ejemplo: si el coche apunta hacia arriba en el mapa ($\psi = 90°$) y va a $v_x = 10$ m/s sin deslizar ($v_y = 0$), queda $\dot X = 0$ y $\dot Y = 10$ m/s. O sea, avanza en el eje $Y$ del mapa aunque en sus propios ejes se mueva "hacia delante".
 
-### 6.1. Ángulos de deriva
+Este giro es exacto en los dos modelos (usa $\sin$ y $\cos$, sin aproximar).
+
+### 3.2. Modelo cinemático (`pasoCinematico`)
+
+Supone que cada rueda se mueve en la dirección hacia la que apunta, o sea, que no hay deriva ($\alpha = 0$). Con eso el giro sale solo de la geometría del coche:
+
+$$
+\beta = \arctan\!\left(\frac{l_t}{L}\tan\delta\right)
+\qquad
+v_y = v_x\tan\beta
+\qquad
+r = \frac{v_x}{l_t}\tan\beta
+$$
+
+donde $\beta$ es el ángulo entre el eje del chasis y la velocidad del CG y $L = l_d + l_t$ es la batalla.
+
+Ejemplo: con $\delta = 0{,}1$ rad y $v_x = 10$ m/s sale $\beta \approx 0{,}050$ rad y $r \approx 0{,}66$ rad/s. El radio es $R = v_x/r \approx 15{,}2$ m, casi igual que $L/\delta = 15{,}3$ m. Este radio no depende de la velocidad.
+
+$v_y$ y $r$ no se integran: se calculan directamente a partir de $\delta$ en cada paso. Solo $v_x$ tiene dinámica (la longitudinal de la P1). Este modelo es bueno a baja velocidad, pero no ve que el coche se abre en curva cuando la aceleración lateral crece, porque no tiene neumáticos.
+
+### 3.3. Modelo dinámico (`pasoDinamico`)
+
+Aplica Newton-Euler en ejes del chasis: suma de fuerzas en $x$, suma de fuerzas en $y$ y suma de momentos alrededor del CG. Las fuerzas laterales $F_{y,d}$ y $F_{y,t}$ salen del modelo de neumático (§4).
+
+$$
+\dot v_x = \frac{F_x - R_a - R_r - R_g}{m} + v_y\,r
+$$
+
+$$
+\dot v_y = \frac{F_{y,d} + F_{y,t}}{m} - v_x\,r
+$$
+
+$$
+\dot r = \frac{l_d\,F_{y,d} - l_t\,F_{y,t}}{I_z}
+$$
+
+Qué es cada término:
+
+- $F_x$: fuerza longitudinal que pide el controlador, ya recortada al agarre (§4.4).
+- $R_a = \tfrac12\rho\,C_d\,A_f\,v_x^2$: resistencia aerodinámica. Crece con $v_x^2$. A 10 m/s vale unos 67 N.
+- $R_r = f_r\,m\,g\cos\theta\,\mathrm{sign}(v_x)$: resistencia a la rodadura, casi constante. Unos 50 N.
+- $R_g = m\,g\sin\theta$: componente del peso en una pendiente. Con $\theta = 0$ vale 0.
+- $v_y\,r$ y $-v_x\,r$: no son fuerzas. Aparecen porque los ejes del chasis giran con el coche y, por tanto, la velocidad cambia de dirección respecto a ellos.
+- $l_d\,F_{y,d} - l_t\,F_{y,t}$: momento de guiñada. La fuerza delantera hace girar el coche hacia un lado y la trasera hacia el otro. Si se equilibran, $r$ deja de cambiar.
+
+Ejemplo en curva estable ($\dot v_y = 0$): la ecuación lateral queda $(F_{y,d} + F_{y,t})/m = v_x\,r = a_y$. A 10 m/s en una curva de 10 m de radio, $r = 1$ rad/s y $a_y = 10$ m/s² (≈ 1 g). Los neumáticos tienen que dar entre los dos unos 2300 N.
+
+Hipótesis que se ven en estas ecuaciones: $F_{y,d}$ se suma sin multiplicar por $\cos\delta$ (ángulos pequeños) y $F_x$ se aplica en el CG, sin repartir entre ruedas. El resto de hipótesis están en [`02_limitaciones.md`](02_limitaciones.md) §1.
+
+## 4. Modelo de neumáticos
+
+### 4.1. Ángulos de deriva
 
 El angulo de deriva $\alpha$ es el angulo entre hacia dónde apunta la rueda y hacia dónde se mueve realmente la zona que está en contacto con la superficie. 
 
@@ -207,7 +271,7 @@ Repaso de los ángulos:
 | $\beta$ (deriva del vehículo) | eje longitudinal del chasis | vector velocidad del CG, $\beta = \arctan(v_y/v_x)$ |
 | $\alpha$ (deriva del neumático) | plano de la rueda | vector velocidad **del punto de contacto de esa rueda** |
 
-### 6.2. Fuerza lateral en la zona lineal
+### 4.2. Fuerza lateral en la zona lineal
 
 Para que un vehículo se mueva en círculo debe haber una fuerza que lo mantenga ahí. Esta fuerza se genera en los neumáticos, que son los que están en contacto con el suelo. Estos actúan como un muelle situado en horizontal, si la rueda tiene un cierto ángulo $\alpha$ la goma se retorcerá de lado y de la misma forma esta ejercerá una fuerza en sentido contrario. 
 
@@ -246,9 +310,9 @@ Casos:
 - K = 0 vehículo neutro. 
 - K < 0 vehículo sobrevirador.
 
-En nuestra práctica el simulador del skidpad deja $\delta$ fijo, no se añade ese giro de volante extra para compensar y como consecuencia el radio de giro se abre. Si incluimos un controlador lateral, este debería de ser capáz de corregir ese error. 
+En nuestra práctica el simulador del skidpad deja $\delta$ fijo, no se añade ese giro de volante extra para compensar y como consecuencia el radio de giro se abre. Si incluimos un controlador lateral, este debería ser capaz de corregir ese error. 
 
-### 6.3. Límites de adherencia
+### 4.3. Límites de adherencia
 
 El muelle solo empuja hasta un máximo, a partir de ahí la goma desliza y la fuerza ya no crece.
 
@@ -276,7 +340,7 @@ Fyt = max(min(Fyt, p.mu_t*Fzt), -p.mu_t*Fzt);
 
 El eje que satura primero es el delantero. En el límite el coche se va de morro.
 
-### 6.4. Fuerza longitudinal
+### 4.4. Fuerza longitudinal
 
 La planta no incluye un modelo longitudinal del neumático. La fuerza $F_x$ es una entrada que se satura al agarre total:
 
@@ -296,21 +360,34 @@ En este caso estoy tomando tracción a las cuatro ruedas al tomar Fzd y Fzt.
 | Motor `Fx_drive_max` | 2500 | Controlador | Siempre en tracción |
 | Freno `Fx_brake_max` | 5000 | Controlador | No (lo recorta el agarre) |
 
-### 6.5. Modelos de neumático más completos
+### 4.5. Modelos de neumático más completos
 
-> Movido a [`03_alternativas.md`](03_alternativas.md) §2: era la alternativa de tracción, que se descartó.
+> Movido a [`03_alternativas_y_eleccion.md`](03_alternativas_y_eleccion.md) §3: era la alternativa de tracción, que se descartó.
 
-## 7. Integración numérica
+## 5. Integración numérica
 
-*Pendiente de desarrollar: método de Euler explícito y sus implicaciones.*
+`pasoDinamico` usa **Euler explícito**: calcula las derivadas con el estado actual y avanza un paso $dt$ en línea recta.
 
-## 8. Hipótesis y limitaciones
+$$
+z_{k+1} = z_k + f(z_k, u_k)\,dt \qquad dt = 2\ \text{ms}
+$$
 
-> Movido a [`02_limitaciones.md`](02_limitaciones.md) §2.
+Es el método más simple, pero solo funciona si $dt$ es mucho menor que la dinámica más rápida del coche. En el modelo lineal la dinámica lateral más rápida a 5 m/s tiene un polo en $\lambda \approx -85$ 1/s. Euler es estable si $|1 + \lambda\,dt| < 1$:
 
-## 9. Conclusiones
+- Con $dt = 2$ ms: $|1 - 0{,}17| = 0{,}83$ → estable.
+- Con $T_s = 50$ ms: $|1 - 4{,}2| = 3{,}2$ → diverge.
 
-*Pendiente de completar al finalizar el análisis.*
+Por eso el LQR de los niveles N0–N3 discretiza su modelo con Euler al mismo $dt$ que la planta, pero el N4 y el MPC, que trabajan con $T_s = 50$ ms, usan la discretización exacta $A_d = e^{A\,T_s}$ (`expm` en MATLAB).
+
+## 6. Hipótesis y limitaciones
+
+> Movido a [`02_limitaciones.md`](02_limitaciones.md) §1.
+
+## 7. Conclusiones
+
+La planta `pasoDinamico` es un modelo de bicicleta dinámico con neumático lineal que satura en $\mu F_z$, integrado con Euler a 2 ms. Reproduce bien lo que importa para seguir una trayectoria: la deriva de los neumáticos, el subviraje ($K > 0$) y un límite de agarre lateral de ≈ 1,43 g en el eje delantero, que es el que satura primero.
+
+Al mismo tiempo es un modelo simple: carga vertical constante, sin rueda ni elipse de fricción y con las entradas aplicadas al instante. Estas hipótesis y lo que implican para las pruebas están en [`02_limitaciones.md`](02_limitaciones.md). Como la mejora de este proyecto está en el control lateral, la planta se mantiene sin cambios.
 
 ---
 
@@ -319,3 +396,9 @@ En este caso estoy tomando tracción a las cuatro ruedas al tomar Fzd y Fzt.
 [1] Rodríguez Martínez, D. (2026). *P1. Dinámica Longitudinal del Vehículo*. Universidad de Málaga.
 
 [2] Rodríguez Martínez, D. (2026). *P2. Dinámica Lateral del Vehículo*. Universidad de Málaga.
+
+[3] Rodríguez Martínez, D. (2026). *P3. Diseño de controlador ACC*. Universidad de Málaga.
+
+[4] Rodríguez Martínez, D. (2026). *P4. Seguimiento de Trayectoria*. Universidad de Málaga.
+
+[5] Rodríguez Martínez, D. (2026). *P5. Estimación de estado y frenado de emergencia*. Universidad de Málaga.

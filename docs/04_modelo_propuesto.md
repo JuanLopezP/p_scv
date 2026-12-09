@@ -1,4 +1,4 @@
-# 05. Modelo propuesto: control lateral con modelo interno
+# 04. Modelo propuesto: control lateral con modelo interno
 
 <details>
 <summary>Leyenda de símbolos de este documento (clic para abrir)</summary>
@@ -66,8 +66,8 @@ El modelo es casi exacto mientras el neumático es lineal, y llega a errores de 
 
 | Documento | Contenido |
 |---|---|
-| [05a](05a_pure_pursuit_y_stanley.md) | Línea base geométrica: Pure Pursuit y Stanley |
-| [05b](05b_lqr_por_niveles.md) | LQR, niveles N0 → N4 |
-| [05c](05c_mpc_por_niveles.md) | MPC, niveles 1 → 4 |
+| [04a](04a_pure_pursuit_y_stanley.md) | Línea base geométrica: Pure Pursuit y Stanley |
+| [04b](04b_lqr_por_niveles.md) | LQR, niveles N0 → N4 |
+| [04c](04c_mpc_por_niveles.md) | MPC, niveles 1 → 4 |
 
 Plantilla y convenciones de estos documentos: [README de docs](README.md).

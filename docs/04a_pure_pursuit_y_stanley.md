@@ -1,4 +1,4 @@
-# 05a. Línea base: Pure Pursuit y Stanley
+# 04a. Línea base: Pure Pursuit y Stanley
 
 <details>
 <summary>Leyenda de símbolos de este documento (clic para abrir)</summary>
@@ -148,7 +148,7 @@ Datos de MATLAB, Stanley con $k$ = 5 y $k_s$ = 1.
 - El PP tiene un error de unos 0,6 m que casi no cambia con la velocidad, porque recorta las curvas. Es un error geométrico dado por la distancia $L_d$.
 - Stanley no recorta y es mucho más preciso, siempre y cuando el neumático no sature (unas 3 veces menos error medio hasta 9 m/s).
 - Cerca del límite de agarre Stanley es peor. El volante llega al tope y el coche se abre más que con el PP (−1,05 m frente a −0,27 m a 10 m/s).
-- Ninguno de los dos sabe que el neumático deriva ni ve la curva que viene. Por eso el siguiente paso es un controlador con modelo del coche, el LQR (05b).
+- Ninguno de los dos sabe que el neumático deriva ni ve la curva que viene. Por eso el siguiente paso es un controlador con modelo del coche, el LQR (04b).
 
 **Posibles mejoras a implementar:**
 - Incluir un perfil de velocidad que reduzca v_x antes de la horquilla (a_y ≤ μ·g con margen). Esto es control longitudinal.

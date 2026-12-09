@@ -15,7 +15,7 @@ En conjunto, la asignatura combina conocimientos de automoción, control automá
 ```
 p_scv/
 ├── matlab/              código (planta, controladores, simuladores, ensayos) + proyecto_scv.mlx
-└── docs/                memoria (00–06), anexos y figuras; índice en docs/README.md
+└── docs/                memoria (00–05), anexos y figuras; índice en docs/README.md
 ```
 
 ## Mapa rápido de `matlab/`

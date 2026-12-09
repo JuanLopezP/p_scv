@@ -1,6 +1,6 @@
 % PRUEBAMPC_E3  (Niveles 4 y 5) Ensayo E3 (autocross) de 7 a 10 m/s:
 % PP, Stanley, LQR con ff, MPC sin restricciones y MPC con restricciones.
-% Misma tabla que docs/05a (Resultados detallados §2-§3) y LEEME_LQR, más el tiempo de cálculo
+% Misma tabla que docs/04a (Resultados detallados §2-§3) y LEEME_LQR, más el tiempo de cálculo
 % del MPC por llamada.
 % Métricas: |e| medio y máximo (error lateral del CG, errorLateral), tiempo
 % de vuelta, a_y máx, % de tiempo con delta saturado, máx |d(delta)/dt| y,

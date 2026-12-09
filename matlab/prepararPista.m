@@ -19,7 +19,7 @@ function pista = prepararPista(path, nSuav)
 %  - El LQR necesita kappa en dos sitios: en el estado (de_psi = r - vx*kappa)
 %    y en la prealimentación delta_ff (volante que "pide" la curva).
 %  - La pista es una POLIGONAL: el rumbo de cada segmento salta al pasar al
-%    siguiente (lo viste en el diagnóstico de Stanley, 06 §3). Derivar esos
+%    siguiente (lo viste en el diagnóstico de Stanley, docs/04a §3). Derivar esos
 %    saltos da una kappa ruidosa. Aquí la tangente se calcula en cada VÉRTICE
 %    con diferencias centradas (punto anterior y siguiente) y después se suaviza.
 %

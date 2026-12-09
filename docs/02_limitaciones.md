@@ -1,15 +1,12 @@
 # 02. Limitaciones de la planta base
 
-> Reúne el antiguo §8 de `01_analisis_planta.md` y los apartados 1.1–1.2 de `control_lateral/1`.
+> La planta está descrita en [`01_analisis_planta.md`](01_analisis_planta.md). Aquí se recogen sus hipótesis y lo que, por ellas, no puede reproducir.
 
-## 1. Qué tenía la planta base
-> ✍️ 4–5 líneas: modelo de bicicleta, neumático lineal con saturación, Euler con `dt`. Remite a `01_analisis_planta.md` §2, §5, §6.
+## 1. Hipótesis y limitaciones
 
-## 2. Hipótesis y limitaciones
-
-<!-- Introducción (redactar): diferencia entre hipótesis (se supone a propósito) y limitación (lo que el modelo no puede reproducir por ello). -->
+Una hipótesis es algo que se supone a propósito para simplificar el modelo. Por ejemplo, que la carga sobre cada eje no cambia. Una limitación es lo que el modelo no puede reproducir por culpa de esa hipótesis. Con la carga constante, el coche no gana agarre delante al frenar.
  
-### 2.1. Hipótesis del modelo de bicicleta
+### 1.1. Hipótesis del modelo de bicicleta
  
 | Hipótesis | Qué supone | ¿La respeta `pasoDinamico`? | Consecuencia |
 |---|---|---|---|
@@ -18,22 +15,19 @@
 | Ángulos pequeños | $\tan\alpha \approx \alpha$ | Sí: α sin `atan` | Error con α grandes (derrape) |
 | Régimen estacionario | $v_x$ constante, radio ≫ batalla | **No**: integra $v_x$ con acoplamiento $v_y r$ | Más general que el modelo lineal de la diap. 28 |
  
-<!-- Fuente: tema 2.2, diap. 26. Comentar: "fallan al límite de adherencia", y un FS trabaja ahí -->
-<!-- Comentar: ψ sí usa sin/cos exactos al pasar a ejes globales; la hipótesis de ángulos pequeños afecta a δ y α, no a ψ -->
  
-### 2.2. Limitaciones del neumático y de las fuerzas
+### 1.2. Limitaciones del neumático y de las fuerzas
  
 | Limitación | Dónde se ve en el código | Efecto |
 |---|---|---|
-| Sin dinámica de rueda ni deslizamiento $\sigma$ | `Fx` entra directo al chasis | Tracción ideal e instantánea; un TCS no tiene variable que regular |
+| Sin dinámica de rueda ni deslizamiento $\sigma$ | `Fx` entra directo al chasis | Tracción ideal e instantánea. Un TCS no tiene variable que regular |
 | Sin elipse de fricción | `Fx` y `Fy` se saturan por separado | Sobrestima la aceleración en curva |
 | Neumático lineal con saturación dura | `Fy = C·α` recortada con `min`/`max` | Sin pico ni caída tras el pico |
 | $C_\alpha$ y $\mu$ constantes | Parámetros fijos en `p` | Sin efecto de carga, presión ni temperatura |
-| $F_{x,\max}$ suma ambos ejes | `Fx_max = mu_d*Fzd + mu_t*Fzt` | Tracción total implícita; el agarre nunca limita en tracción |
+| $F_{x,\max}$ suma ambos ejes | `Fx_max = mu_d*Fzd + mu_t*Fzt` | Tracción total implícita. El agarre nunca limita en tracción |
  
-<!-- Matiz: con μ constante, la transferencia lateral no cambia la fuerza máxima de un eje; solo importa con sensibilidad a la carga (Pacejka) -->
  
-### 2.3. Limitaciones de la dinámica del vehículo
+### 1.3. Limitaciones de la dinámica del vehículo
  
 | Limitación | Efecto |
 |---|---|
@@ -42,41 +36,24 @@
 | Motor de fuerza constante sin límite de potencia | 2500 N a 36 m/s son 90 kW (reglamento FS: 80 kW, fuente externa por comprobar) |
 | Sin dinámica de actuadores ni límite de $\delta$ | Las entradas se aplican de forma instantánea y sin tope |
  
-### 2.4. Limitaciones numéricas
+### 1.4. Limitaciones numéricas
  
 | Aspecto | Código | Efecto |
 |---|---|---|
-| Euler explícito, $dt = 0{,}002$ s | `x_next = x + dx*dt` | Suficiente hoy; puede no serlo con una rueda (dinámica rápida) |
+| Euler explícito, $dt = 0{,}002$ s | `x_next = x + dx*dt` | Suficiente con 2 ms (ver `01` §5), pero puede no serlo con una rueda (dinámica rápida) |
 | Velocidad corregida | `vx_c = max(vx, 1)` | α erróneo (menor que el real) por debajo de 1 m/s |
 | Sin marcha atrás | `vx_next = max(..., 0)` | No modela vx < 0 |
 | Rodadura con `sign(vx)` | `sign(0) = 0` | Sin resistencia de rodadura en el arranque |
  
-### 2.5. Riesgos de integración
- 
-| Riesgo | Por qué importa |
-|---|---|
-| Límites del motor y del freno en el controlador | Si el simulador del profesor usa otro controlador, la planta acepta hasta 3300 N |
-| Ampliar $z$ (velocidad de rueda) | Puede romper el simulador del profesor si espera 6 estados (pendiente de confirmar) |
-| Cambiar $u$ (par en vez de fuerza, reparto izquierda/derecha) | Cambia la interfaz `pasoDinamico(z, u, p, dt)` |
-| Parámetros nuevos (`h`, `J`, `r_r`, coeficientes) | Deben tener valor por defecto para no fallar con el `p` del profesor |
- 
-### 2.6. Limitaciones que ataca la mejora propuesta
- 
-| Limitación | Nivel de la escalera ([03](03_alternativas.md) §2.2) que la resuelve |
-|---|---|
-| Sin elipse de fricción | 1 |
-| Límites del motor fuera de la planta | 1 |
-| Sin transferencia longitudinal de carga | 2 |
-| Sin rueda ni deslizamiento | 3 |
-| Neumático sin pico | 3 (longitudinal) y 4 (combinado) |
-| Una sola vía, sin torque vectoring | Fuera de alcance (prioridad 3) |
- 
-<!-- Cerrar (redactar): qué queda fuera y por qué; más realismo no implica mejores tiempos -->
+### 1.5. Riesgos de integración
 
-## 3. Limitaciones que importan para las pruebas
+La mejora no modifica `pasoDinamico`: mantiene su interfaz, sus 6 estados y los parámetros de `p`. El único riesgo está fuera de la planta: los límites del motor y del freno se aplican en el controlador de velocidad, así que con otro controlador la planta acepta hasta 3300 N.
+
+## 2. Limitaciones que importan para las pruebas
+
 | Limitación | Prueba afectada | Consecuencia |
 |---|---|---|
-| ✍️ | | |
-| ✍️ | | |
-
-> ✍️ Saca 3–4 filas del §8 de `01_analisis_planta.md`. **Reescribe §8.6** para control lateral (no la escalera del neumático).
+| Agarre lateral limitado a $\mu F_z$ (≈ 1,43 g en el eje delantero) | E3 (horquilla, $R \approx 4{,}9$ m) | Por encima de $v = \sqrt{\mu g R} \approx 8{,}3$ m/s ningún controlador mantiene la trayectoria. Un mejor control no crea agarre |
+| Deriva que crece con $a_y$ (subviraje, $K > 0$) | E2 (skidpad) y E3 | Con $\delta$ fijo el radio se abre. Pure Pursuit y Stanley no la modelan y dejan un error en curva que crece con la velocidad |
+| $\delta$ sin tope ni dinámica de actuador | E3 y E5 | La planta acepta cualquier $\delta$ al instante. Un controlador puede pedir giros imposibles (Stanley vibraba con picos de $\dot\delta$ de 33 rad/s), por eso el tope $\delta_{max} = 0{,}5$ rad se pone en el controlador |
+| Carga vertical constante | E3 | El límite de agarre es el mismo al frenar, acelerar o girar. Los 8,3 m/s de la horquilla no dependen de cómo se entre en la curva |
