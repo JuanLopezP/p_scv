@@ -360,10 +360,6 @@ En este caso estoy tomando tracción a las cuatro ruedas al tomar Fzd y Fzt.
 | Motor `Fx_drive_max` | 2500 | Controlador | Siempre en tracción |
 | Freno `Fx_brake_max` | 5000 | Controlador | No (lo recorta el agarre) |
 
-### 4.5. Modelos de neumático más completos
-
-> Movido a [`03_alternativas_y_eleccion.md`](03_alternativas_y_eleccion.md) §3: era la alternativa de tracción, que se descartó.
-
 ## 5. Integración numérica
 
 `pasoDinamico` usa **Euler explícito**: calcula las derivadas con el estado actual y avanza un paso $dt$ en línea recta.
@@ -379,11 +375,7 @@ Es el método más simple, pero solo funciona si $dt$ es mucho menor que la din�
 
 Por eso el LQR de los niveles N0–N3 discretiza su modelo con Euler al mismo $dt$ que la planta, pero el N4 y el MPC, que trabajan con $T_s = 50$ ms, usan la discretización exacta $A_d = e^{A\,T_s}$ (`expm` en MATLAB).
 
-## 6. Hipótesis y limitaciones
-
-> Movido a [`02_limitaciones.md`](02_limitaciones.md) §1.
-
-## 7. Conclusiones
+## 6. Conclusiones
 
 La planta `pasoDinamico` es un modelo de bicicleta dinámico con neumático lineal que satura en $\mu F_z$, integrado con Euler a 2 ms. Reproduce bien lo que importa para seguir una trayectoria: la deriva de los neumáticos, el subviraje ($K > 0$) y un límite de agarre lateral de ≈ 1,43 g en el eje delantero, que es el que satura primero.
 

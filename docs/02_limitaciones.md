@@ -1,4 +1,4 @@
-# 02. Limitaciones de la planta base
+# 02. Limitaciones de la planta
 
 > La planta está descrita en [`01_analisis_planta.md`](01_analisis_planta.md). Aquí se recogen sus hipótesis y lo que, por ellas, no puede reproducir.
 
@@ -13,7 +13,7 @@ Una hipótesis es algo que se supone a propósito para simplificar el modelo. Po
 | Una sola vía | Las dos ruedas de cada eje se agrupan en una | Sí: solo `Fyd` y `Fyt`, una por eje | Sin reparto izquierda/derecha ni transferencia lateral |
 | Movimiento plano | Sin cabeceo, balanceo ni transferencia de carga | Sí: `Fzd` y `Fzt` constantes | La carga no cambia al acelerar, frenar o girar |
 | Ángulos pequeños | $\tan\alpha \approx \alpha$ | Sí: α sin `atan` | Error con α grandes (derrape) |
-| Régimen estacionario | $v_x$ constante, radio ≫ batalla | **No**: integra $v_x$ con acoplamiento $v_y r$ | Más general que el modelo lineal de la diap. 28 |
+| Régimen estacionario | $v_x$ constante, radio ≫ batalla | **No**: integra $v_x$ con acoplamiento $v_y r$ | Más general que el modelo lineal |
  
  
 ### 1.2. Limitaciones del neumático y de las fuerzas
@@ -33,7 +33,7 @@ Una hipótesis es algo que se supone a propósito para simplificar el modelo. Po
 |---|---|
 | $F_x$ aplicada en el CG | Sin momento de guiñada por reparto de par: no permite torque vectoring |
 | Sin carga aerodinámica (no hay $C_L$) | El agarre no crece con la velocidad |
-| Motor de fuerza constante sin límite de potencia | 2500 N a 36 m/s son 90 kW (reglamento FS: 80 kW, fuente externa por comprobar) |
+| Motor de fuerza constante sin límite de potencia | 2500 N a 36 m/s son 90 kW (reglamento FS: 80 kW) |
 | Sin dinámica de actuadores ni límite de $\delta$ | Las entradas se aplican de forma instantánea y sin tope |
  
 ### 1.4. Limitaciones numéricas
@@ -53,7 +53,7 @@ La mejora no modifica `pasoDinamico`: mantiene su interfaz, sus 6 estados y los 
 
 | Limitación | Prueba afectada | Consecuencia |
 |---|---|---|
-| Agarre lateral limitado a $\mu F_z$ (≈ 1,43 g en el eje delantero) | E3 (horquilla, $R \approx 4{,}9$ m) | Por encima de $v = \sqrt{\mu g R} \approx 8{,}3$ m/s ningún controlador mantiene la trayectoria. Un mejor control no crea agarre |
+| Agarre lateral limitado a $\mu F_z$ (≈ 1,43 g en el eje delantero) | E3 (horquilla, $R \approx 4{,}9$ m) | Por encima de $v = \sqrt{\mu g R} \approx 8{,}3$ m/s el neumático delantero satura en esa curva y el error crece (PP: −1,15 m a 11 m/s). Un mejor control no crea agarre |
 | Deriva que crece con $a_y$ (subviraje, $K > 0$) | E2 (skidpad) y E3 | Con $\delta$ fijo el radio se abre. Pure Pursuit y Stanley no la modelan y dejan un error en curva que crece con la velocidad |
 | $\delta$ sin tope ni dinámica de actuador | E3 y E5 | La planta acepta cualquier $\delta$ al instante. Un controlador puede pedir giros imposibles (Stanley vibraba con picos de $\dot\delta$ de 33 rad/s), por eso el tope $\delta_{max} = 0{,}5$ rad se pone en el controlador |
 | Carga vertical constante | E3 | El límite de agarre es el mismo al frenar, acelerar o girar. Los 8,3 m/s de la horquilla no dependen de cómo se entre en la curva |

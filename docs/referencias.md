@@ -25,6 +25,11 @@ Las marcadas con *(comprobar)* las he citado de memoria: verifica autores, año 
 | Borrelli, F., Bemporad, A. y Morari, M. (2017). *Predictive Control for Linear and Hybrid Systems*. Cambridge University Press. *(externa)* | Teoría de MPC | Biblioteca / web de los autores |
 | Kabzan, J., et al. (2020). AMZ Driverless: The full autonomous racing system. *Journal of Field Robotics*. *(externa)* | MPC en Formula Student Driverless | Revista / arXiv |
 | Liniger, A., Domahidi, A. y Morari, M. (2015). Optimization-based autonomous racing of 1:43 scale RC cars. *Optimal Control Applications and Methods*. *(externa)* | MPC para carreras | Revista / arXiv |
+| Fang, H., Fan, R., Thuilot, B. y Martinet, P. (2006). Trajectory tracking control of farm vehicles in presence of sliding. *Robotics and Autonomous Systems*, 54(10), 828–839. https://doi.org/10.1016/j.robot.2006.04.011 *(externa)* | Deslizamiento lateral de vehículos agrícolas en el campo (03 §2.1) | Revista |
+| Ospina, R. y Noguchi, N. (2020). Improved inclination correction method applied to the guidance system of agricultural vehicles. *International Journal of Agricultural and Biological Engineering*, 13(6), 183–194. *(externa)* | Error lateral del GPS por inclinación en pendiente (03 §2.1) | https://eprints.lib.hokudai.ac.jp/dspace/handle/2115/80269 |
+| Li, D., et al. (2024). Applications of autonomous navigation technologies for unmanned agricultural tractors: A review. *Machines*, 12(4), 218. https://doi.org/10.3390/machines12040218 *(externa)* | Controladores de autoguiado en tractores: PP, Stanley, LQR, MPC (03 §2.1) | Acceso abierto |
+| Bevly, D. M., Gerdes, J. C. y Parkinson, B. W. (2000). Yaw dynamic modeling for improved high speed control of a farm tractor. *ASME IMECE, Dynamic Systems and Control*, vol. 1, 551–557. https://doi.org/10.1115/IMECE2000-2347 *(externa)* | LQR en tractor y efecto de la dinámica de guiñada (03 §2.1) | ASME |
+| Pearson, P. (2007). *Modeling and Validation of Hitched Loading Effects on Tractor Yaw Dynamics* [Tesis]. Auburn University. *(externa)* | Efecto del apero enganchado en la guiñada del tractor (03 §2.1) | https://etd.auburn.edu/handle/10415/819 |
 
 ## 3. Recursos en línea (para aprender, no como fuente primaria)
 

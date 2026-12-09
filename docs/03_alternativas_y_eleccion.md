@@ -1,65 +1,41 @@
 # 03. Alternativas de mejora y elección: control lateral
 
 ## 1. Alternativas y elección
-| Alternativa | Impacto (5) | Viabilidad (5) | Compatibilidad (4) | Aprendizaje (4) | Bibliografía (3) | Total |
-|---|---|---|---|---|---|---|
-| Control lateral | | | | | | |
-| Tracción / TCS | | | | | | |
-| ✍️ otra | | | | | | |
 
-> ✍️ Cada nota con una frase de justificación debajo de la tabla. Nada arbitrario.
+Cada alternativa tiene una nota del 1 al 5 por criterio, multiplicada por su peso. El máximo es 105.
+
+| Criterio (peso) | Control lateral | Perfil de velocidad | Tracción / TCS |
+|---|:---:|:---:|:---:|
+| Impacto en las pruebas (×5) | ●●●●○ | ●●●●○ | ●●○○○ |
+| Viabilidad (×5) | ●●●●● | ●●●●○ | ●●○○○ |
+| Compatibilidad con la planta (×4) | ●●●●● | ●●●●● | ●●○○○ |
+| Aprendizaje (×4) | ●●●●● | ●●○○○ | ●●●●○ |
+| Bibliografía (×3) | ●●●●○ | ●●○○○ | ●●●●○ |
+| **Total (de 105)** | **97** ✅ | 74 | 56 |
+
+- **Control lateral:** mejora E3 y E5 sin tocar la planta y permite pasar de PP y Stanley a LQR y MPC. No tiene un 5 en impacto porque no crea agarre (§2).
+- **Perfil de velocidad:** también mejora E3 sin tocar la planta, pero aporta poca teoría de control nueva. Queda como siguiente paso ([`05`](05_validacion_resultados.md)).
+- **Tracción / TCS:** en E1 el motor (2500 N) limita antes que el agarre (≈ 3300 N), así que un TCS casi no actuaría. 
 
 ## 2. Por qué control lateral
-> ✍️ La idea clave: los geométricos ignoran la deriva, que crece con v²/R. Apóyate en el barrido PP 5–11 m/s (codo a 8–9 m/s) y en el límite de agarre ≈ 8,3 m/s en la horquilla.
-> ✍️ Una frase honesta: más realismo o mejor control no crea agarre.
 
-**Pruebas que hice antes de elegir:**
-- ✍️ Barrido PP 5–11 m/s: dónde aparece el codo y por qué.
-- ✍️ `experimentos/exp01_motor_vs_agarre.m` y `analisis/limites_agarre_motor.py`: qué limita antes, motor o agarre.
-- ✍️ Lo que probaste de tracción (`traccion/demoTCS_rueda.m`) y por qué quedó como secundaria.
+Antes de elegir estuve buscando qué podía hacer relacionado con la agricultura de precisión, sobre todo con los tractores autónomos. Trabajar en los neumáticos no tenía mucho que ver, porque los tractores no trabajan sobre asfalto, y además no me llamaba la atención. Por eso elegí el control lateral.
 
-## 3. Alternativa descartada: modelo de neumático más completo (tracción)
+Un tractor autónomo sigue la trazada del GPS solo con giros de la dirección. No se desvía por ir rápido, sino por el terreno. Una ladera o un suelo húmedo lo hacen deslizar de lado, el lastre que ejerce un apero lo empuja de lado y en pendiente se inclina la antena del GPS. El controlador tiene que corregir para volver a ponerlo en su sitio aunque el entorno de trabajo sea desestructurado.
 
-> Movido desde `01_analisis_planta.md` §4.5.
+El monoplaza tiene el mismo problema: seguir una trayectoria moviendo solo el volante a pesar de una perturbación. En el coche esa perturbación es la deriva de los neumáticos, que crece con $v^2/R$. En los dos casos se usan los mismos controladores (Pure Pursuit, Stanley, LQR y MPC).
 
-### 3.1. Comparación con modelos más completos
+Esto se ve con el Pure Pursuit de la base en E3 ([`04a`](04a_pure_pursuit_y_stanley.md) §2). El error máximo se queda en unos 0,6 m entre 7 y 10 m/s, pero a 11 m/s llega a −1,15 m porque el neumático satura y el coche se abre. Eso sí, ningún controlador crea agarre.
 
-| Modelo | Qué describe | Fuente | ¿En la planta P2? |
-|---|---|---|---|
-| Lineal con saturación | $F_y = C_\alpha\,\alpha$ hasta $\mu F_z$ | Tema 2.2, diap. 27 | Sí |
-| Pacejka (Magic Formula) | Curva completa $F(\alpha)$ o $F(\kappa)$ con pico y caída | Tema 2.2, diap. 11–14 | No |
-| Burckhardt | $\mu(\sigma)$ longitudinal según el firme | Tema 3.2, diap. 6 | No |
-| Elipse de fricción | Límite combinado $F_x$–$F_y$ | Tema 2.2, diap. 19 | No |
+## 3. Alternativa descartada: neumático más completo y TCS
 
-Magic Formula (forma general):
+Para la tracción habría tenido que ampliar la planta por niveles:
 
-$$
-F = D\,\sin\!\Big(C\,\arctan\big(B\,x - E\,(B\,x - \arctan(B\,x))\big)\Big)
-$$
+| Nivel | Qué añade | Qué exige |
+|---|---|---|
+| 1 | Elipse de fricción: no se puede acelerar a tope en curva | Repartir `Fx` entre ejes |
+| 2 | Transferencia de carga al acelerar y frenar | Altura del CG `h`, que la P2 no da |
+| 3 | Rueda con Burckhardt: aparece el deslizamiento y permite un TCS | 2 estados nuevos en `z` y un `dt` menor |
+| 4 | Pacejka: curva completa del neumático con pico | Coeficientes que no tenemos |
 
-Burckhardt:
-
-$$
-\mu(\sigma) = c_1\left(1 - e^{-c_2\,\sigma}\right) - c_3\,\sigma
-$$
-
-| Firme | $c_1$ | $c_2$ | $c_3$ | $\mu_{\max}$ | $\sigma$ del pico |
-|---|---:|---:|---:|---:|---:|
-| Asfalto seco | 1,2801 | 23,99 | 0,52 | ≈ 1,17 | ≈ 0,17 |
-| Asfalto mojado | 0,857 | 33,822 | 0,347 | ≈ 0,80 | ≈ 0,13 |
-
-Elipse de fricción (círculo si $\mu_x = \mu_y$):
-
-$$
-\sqrt{F_x^2 + F_y^2} \le \mu\,F_z
-$$
-
-### 3.2. Ventajas e inconvenientes de modelos más completos
-
-| Nivel | Modelo | Estados nuevos | Parámetros nuevos | Ventaja principal | Inconveniente principal |
-|---|---|---|---|---|---|
-| 0 | Lineal + saturación (P2) | — | — | Simple y robusto | Tracción ideal; sin interacción Fx–Fy |
-| 1 | + Elipse de fricción por eje | — | reparto de Fx | Penaliza acelerar en curva | Hay que elegir qué fuerza se prioriza |
-| 2 | + Transferencia longitudinal | — | `h` | Fz realista al acelerar y frenar | `h` no viene en la P2 (hipótesis) |
-| 3 | + Rueda con Burckhardt | ω por eje (+2) | `J`, `r_r`, c1–c3 | Aparece σ: permite un TCS | Cambia z; dinámica rápida (¿dt?) |
-| 4 | Pacejka combinado | igual que 3 | B, C, D, E por eje | Curva completa Fx y Fy con pico | Coeficientes sin datos de neumático |
+Fuentes: tema 2.2 (Pacejka, elipse de fricción) y tema 3.2 (Burckhardt, ABS/TCS).

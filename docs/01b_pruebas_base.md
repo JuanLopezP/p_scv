@@ -191,7 +191,7 @@ Los controladores Stanley, LQR y MPC y sus funciones auxiliares están descritos
 
 ### 5.1. En qué consiste
 
-El coche (ego) circula en recta detrás de un coche líder que acelera, va a velocidad constante y luego frena. El ACC debe ir a `p.v_set` cuando el líder está lejos y mantener la distancia deseada $d_0 + h\,v_x$ cuando lo alcanza, sin chocar. Se miden la velocidad, la separación real frente a la deseada y `Fx`.
+El coche circula en recta detrás de un coche líder que acelera, va a velocidad constante y luego frena. El ACC debe ir a `p.v_set` cuando el líder está lejos y mantener la distancia deseada $d_0 + h\,v_x$ cuando lo alcanza, sin chocar. Se miden la velocidad, la separación real frente a la deseada y `Fx`.
 
 ### 5.2. Qué interviene
 
@@ -231,9 +231,9 @@ simularE4  →  liderVel (líder)
 | Elemento | Qué se ha cambiado | Por qué |
 |---|---|---|
 | `simularE4`, `controlLongitudinal`, `pasoDinamico` | Sin cambios | Se copian de la P3 |
-| `liderVel` | Sin cambios en el código | ⚠ Sus comentarios están mal: "65 km/s" son 65 km/h, y no frena a 8 m/s² hasta parar, sino a 3 m/s² hasta quedarse en 8 m/s |
-| `p.v_set` | 15 m/s en lugar de 25 | 🔎 Con 25 m/s el ego va siempre pegado al líder (18 m/s) y solo se ve el modo distancia. Con 15 m/s, mientras el líder va a 18 m/s el ego se queda en su velocidad (modo velocidad, la separación crece hasta ≈ 50 m) y cuando el líder frena lo alcanza y pasa al modo distancia. Así la prueba enseña los dos modos |
-| `esc.Tmax` | 30 s en lugar de 22 | 🔎 Con 15 m/s el ego alcanza al líder más tarde. A los 22 s la separación aún está bajando (≈ 24 m frente a 21 m deseados) y hacia los 28 s ya se estabiliza (≈ 19 m frente a 18,5 m) |
+| `liderVel` | Sin cambios en el código | Frena a una aceleración de -3 m/s² hasta quedarse a una velocidad de 8 m/s |
+| `p.v_set` | 15 m/s en lugar de 25 | Con 25 m/s el coche va siempre pegado al líder (18 m/s). Con 15 m/s, mientras el líder va a 18 m/s el coche se queda en su velocidad haciendo crecer su separación y cuando el líder frena lo alcanza y pasa al modo distancia, frenándose también. Así la prueba enseña los dos modos |
+| `esc.Tmax` | 30 s en lugar de 22 | Con 15 m/s el coche alcanza al líder más tarde. A los 22 s la separación aún está bajando (≈ 24 m frente a 21 m deseados) y hacia los 28 s ya se estabiliza (≈ 19 m frente a 18,5 m) |
 
 ---
 
