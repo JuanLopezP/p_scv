@@ -1,10 +1,7 @@
-% SENSORESLQR  Paso 3 del cierre: LQR con sensores reales (GPS + IMU) y el EKF
-% de la P5, en lugar del estado perfecto. Pista E3, sin obstáculo.
-% Parámetros de sensores y EKF: los de la sección E5 del livescript.
-% Casos: PP, Stanley, LQR final; y LQR con v_y "perfecta" para medir cuánto
-% pierde por no estimar v_y (el EKF de la P5 da v_y = 0).
-% Mismo ruido para todos (semilla fija). El error se mide con la posición REAL.
-% Salidas: figuras_sensores/SE1_ey_8ms.png, SE2_delta_8ms.png, tabla_sensores.md
+% SENSORESLQR  LQR con sensores (GPS + IMU) y el EKF de la P5 en E3 sin obstáculo.
+% Casos: PP, Stanley, LQR final y LQR con vy real (para ver cuánto pierde por no
+% estimar vy). Mismo ruido para todos. El error lo mido con la posición real.
+% Guarda en figuras_sensores/ SE1, SE2 y tabla_sensores.md.
 
 if ~exist('p','var') || ~isfield(p,'Cad'), parametrosLQR; end
 % ---- Sensores y EKF (sección E5 de proyecto_scv.mlx)

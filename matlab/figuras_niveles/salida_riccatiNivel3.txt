@@ -1,0 +1,12 @@
+
+== R (Bryson) ==
+K iterada = [  4.4929   0.2476   4.2578   0.2578]
+K dlqr    = [  4.4929   0.2476   4.2578   0.2578]   (máx. diferencia 1.4e-13)
+K estable (0,1 %) desde la iteración 357  ->  0.71 s de horizonte
+Corrección de e_y = 0,1 m hasta el 5 % (lazo lineal): 0.54 s
+
+== R x 100 ==
+K iterada = [  0.4961   0.0177   1.0674   0.0243]
+K dlqr    = [  0.4961   0.0177   1.0674   0.0243]   (máx. diferencia 6.5e-14)
+K estable (0,1 %) desde la iteración 687  ->  1.37 s de horizonte
+Corrección de e_y = 0,1 m hasta el 5 % (lazo lineal): 0.79 s

@@ -1,127 +1,180 @@
-function animarE1(hist, p, ctrl, paso, seguir, gif)
-% ANIMARE1  Animación "3D" de la prueba de aceleración y frenada (salida de simularE1).
-%   animarE1(hist, p, ctrl)                 -> cámara de persecución, 1 de cada 10 muestras
-%   animarE1(hist, p, ctrl, paso, seguir)   -> seguir = false para vista fija de toda la recta
-%   animarE1(hist, p, ctrl, paso, seguir, 'acel.gif') -> además guarda un GIF (R2022a+)
+function animarE1(hist, p, ctrl, varargin)
+% ANIMARE1  Animación de la prueba de aceleración y frenada (E1) a partir de simularE1.
+%   animarE1(hist, p, ctrl)                -> mismas entradas que animarE1
+%   Opciones ('nombre', valor):
+%     'fantasma', true          coche de referencia "ideal" (verde translúcido), ver abajo
+%     'camara', 'tv'            'tv' | 'lateral' | 'persecucion' | 'cenital'
+%     'video', 'e1.mp4'         graba un vídeo (una pasada) y cierra la ventana
+%     'fps', 30  'velocidad', 1  'foto', t  'fotoArchivo', 'x.png'  'resolucion', [1280 720]
+%     'titulo', 'subtitulo', 'bucle'
 %
-%   Gris = tu simulación (hist). Verde translúcido = coche de referencia "ideal" calculado aquí:
-%     acelera a tope (Fx_drive_max, limitado por agarre), mantiene ctrl.v_cru y frena a tope de
-%     agarre justo a tiempo para parar en p.x_box. Usa las mismas resistencias que pasoDinamico.
-%     Es una referencia de diseño (opinión), no un resultado del profesor.
-%   Líneas en el suelo: verde = salida, negra = meta (x_meta), naranja = orden de frenada
-%   (x_fren), roja = fin de la caja (x_box). Luz trasera = frenando (Fx < 0).
-%   Abajo: v(x) real vs ideal (la curva verde es la frontera de frenada: si la roja va por
-%   encima, ya no se puede parar antes de x_box) y Fx(t) frente a sus límites.
-%   Ojo: hist.Fx es la salida del controlador; la planta la recorta luego al agarre.
-%   Llama a esta función justo después de simularE1 (E4 también usa 'hist').
-%   Se repite en bucle hasta cerrar la ventana (o Ctrl+C).
-%   Las medidas de la caja del coche son solo visuales, no parámetros de la planta.
+%   Rojo = tu simulación (hist). Verde translúcido = referencia ideal calculada aquí (la misma
+%   de animarE1): acelera a tope (Fx_drive_max limitado por agarre), mantiene ctrl.v_cru y
+%   frena a tope de agarre justo a tiempo para parar en p.x_box, con las resistencias de
+%   pasoDinamico. Es una referencia de diseño (opinión), no un resultado del profesor.
+%   Los dos coches van en carriles distintos SOLO para verse; en la simulación Y = 0.
+%   Suelo: cuadros = salida y meta (x_meta); línea naranja = orden de frenada (x_fren);
+%   zona rojiza = caja de frenada hasta x_box (conos naranjas grandes al final).
+%   Barras ACEL/FRENO = hist.Fx (salida del controlador, antes del recorte por agarre).
+%   'leyenda', false quita el panel de leyenda (qué es cada color).
+%   'hud', false oculta todos los paneles (imagen limpia, p. ej. para la portada).
+%   Acepta también las llamadas de la versión anterior ('seguir', 'paso', argumentos
+%   posicionales): ver animacion/av2_legado.m.
+%   Solo MATLAB base (sin toolboxes).
 
-    if nargin < 4 || isempty(paso),   paso = 10;     end
-    if nargin < 5 || isempty(seguir), seguir = true; end
-    if nargin < 6, gif = ''; end
+    op = struct('fantasma', true, 'camara', 'tv', 'video', '', 'fps', 30, 'resolucion', [1280 720], ...
+                'velocidad', 1, 'foto', [], 'fotoArchivo', 'E1_foto.png', ...
+                'titulo', 'E1 · ACELERACIÓN Y FRENADA', 'subtitulo', '', 'bucle', false, ...
+                'hud', true, 'leyenda', true, 'cerrarAlGrabar', true, 'oculta', false);
+    addpath(fullfile(fileparts(mfilename('fullpath')), 'animacion'));   % funciones av2_*
+    op = av2_opciones(op, av2_legado(varargin, {'paso','seguir','gif'}));
+    T = av2_tema();
+    if isempty(op.subtitulo)
+        op.subtitulo = sprintf('PI de velocidad · v_{cru} = %g m/s · frena en %g m · caja hasta %g m', ...
+                               ctrl.v_cru, ctrl.x_fren, p.x_box);
+    end
 
-    cReal = [0.3 0.3 0.3];  cIdeal = [0 0.6 0];   % gris oscuro: así resalta la luz de freno roja
+    %% Datos
     dt = hist.t(2) - hist.t(1);
+    D = av2_telemetria(hist, p);
     id = perfilIdeal(p, ctrl, dt);
     L = p.ld + p.lt;
-    FxAgarre = p.mu_d*p.m*p.g*p.lt/L + p.mu_t*p.m*p.g*p.ld/L;   % mismo límite que pasoDinamico
+    FxAg = p.mu_d*p.m*p.g*p.lt/L + p.mu_t*p.m*p.g*p.ld/L;          % mismo límite que pasoDinamico
+    yR = -0.9*op.fantasma;  yI = 0.9;                                % carriles visuales
+    tt = hist.t;
+    if op.fantasma && id.t(end) > tt(end), tt = 0:dt:id.t(end); end
+    t_meta = interp1([-1 hist.x], [0 hist.t], p.x_meta, 'linear', NaN);   % instante de cruce de meta
 
     %% Escena
-    fig = figure('Color','w','Name','Aceleración 3D','WindowStyle','normal','Visible','on');
-    ax = axes('Parent', fig, 'Position', [0.05 0.38 0.9 0.56]); hold(ax,'on'); axis(ax,'equal');
-    Xmax = max([p.x_box, max(hist.x)]) + 15;
-    W = 6;
-    axis(ax, [-10 Xmax -W W 0 4]);
-    if seguir, axis(ax,'off'); else, view(ax, -20, 25); grid(ax,'on'); xlabel(ax,'X [m]'); end
-
-    patch(ax, [-10 Xmax Xmax -10], [-W -W W W], [0 0 0 0], [0.85 0.85 0.85], 'EdgeColor','none', ...
-          'HandleVisibility','off');
-    xc = 0:5:Xmax;
-    scatter3(ax, xc,  2.5*ones(size(xc)), 0.05*ones(size(xc)), 30, [0 0.3 0.9],  'filled', 'HandleVisibility','off');
-    scatter3(ax, xc, -2.5*ones(size(xc)), 0.05*ones(size(xc)), 30, [0.95 0.8 0], 'filled', 'HandleVisibility','off');
-    for xt = 0:10:Xmax
-        text(ax, xt, 3.3, 0.1, sprintf('%d m', xt), 'FontSize', 8, 'HorizontalAlignment','center');
+    [fig, ax] = av2_escena('E1 · Aceleración v2', op.resolucion, op);
+    Xmax = max([p.x_box, max(hist.x), id.x(end)]) + 25;
+    W = 2.5;
+    av2_cesped(ax, [-40 Xmax+60], [-50 50]);
+    av2_cinta(ax, [-15 W+0.8; Xmax W+0.8], [-15 -W-0.8; Xmax -W-0.8], 0, T.asfalto);
+    av2_cinta(ax, [p.x_meta W+0.8; p.x_box W+0.8], [p.x_meta -W-0.8; p.x_box -W-0.8], 0.003, [0.50 0.30 0.30]);
+    xc = 0:5:p.x_box;
+    av2_conos(ax, [xc' W*ones(numel(xc),1)], T.azul, 'peq');
+    av2_conos(ax, [xc' -W*ones(numel(xc),1)], T.amarillo, 'peq');
+    av2_conos(ax, [0 W+0.5; 0 -W-0.5; p.x_meta W+0.5; p.x_meta -W-0.5; ...
+                   p.x_box W+0.5; p.x_box -W-0.5; p.x_box+1 0], T.naranja, 'grande');
+    av2_lineaMeta(ax, [0 -W], [0 W], 0.6, 8);
+    av2_lineaMeta(ax, [p.x_meta -W], [p.x_meta W], 0.6, 8);
+    av2_cinta(ax, [ctrl.x_fren-0.15 W; ctrl.x_fren-0.15 -W], [ctrl.x_fren+0.15 W; ctrl.x_fren+0.15 -W], 0.006, T.naranja);
+    for xm = 25:25:Xmax-20
+        text(xm, -W-2.2, 1.0, sprintf(' %d m ', xm), 'Parent', ax, 'Color', [1 1 1], ...
+             'BackgroundColor', [0.1 0.1 0.12], 'FontWeight', 'bold', 'HorizontalAlignment', 'center');
     end
-    hS = lineaSuelo(ax, 0,           [0 0.6 0]);
-    hM = lineaSuelo(ax, p.x_meta,    [0 0 0]);
-    hF = lineaSuelo(ax, ctrl.x_fren, [1 0.5 0]);
-    hB = lineaSuelo(ax, p.x_box,     [0.8 0 0]);
-    patch(ax, [p.x_meta p.x_box p.x_box p.x_meta], [-3 -3 3 3], 0.01*[1 1 1 1], [1 0.85 0.85], ...
-          'EdgeColor','none', 'FaceAlpha', 0.5, 'HandleVisibility','off');   % caja de frenada
+    text(ctrl.x_fren, W+2.2, 1.0, ' FRENADA ', 'Parent', ax, 'Color', [0 0 0], 'BackgroundColor', T.naranja, ...
+         'FontWeight', 'bold', 'HorizontalAlignment', 'center');
+    text(p.x_box, W+2.2, 1.0, ' FIN DE CAJA ', 'Parent', ax, 'Color', [1 1 1], 'BackgroundColor', [0.7 0.05 0.05], ...
+         'FontWeight', 'bold', 'HorizontalAlignment', 'center');
+    set(ax, 'XLim', [-40 Xmax+60], 'YLim', [-50 50], 'ZLim', [-1 40]);
+    E = av2_estela(ax, hist.x, yR*ones(size(hist.x)), hist.vx, [0 max(hist.vx)], 'velocidad', 0.3);
+    car = av2_coche(ax, p, T.coche1);
+    if op.fantasma, carI = av2_coche(ax, p, T.fantasma, 0.40); else, carI = []; end
 
-    % Coches: el ideal desplazado en y para que no se solapen
-    [tfR, luzR] = crearCoche(ax, p, cReal,  0.85);
-    [tfI, luzI] = crearCoche(ax, p, cIdeal, 0.35);
-    hR = plot3(ax, NaN,NaN,NaN, 's', 'MarkerFaceColor', cReal,  'MarkerEdgeColor', cReal,  'MarkerSize', 10);
-    hI = plot3(ax, NaN,NaN,NaN, 's', 'MarkerFaceColor', cIdeal, 'MarkerEdgeColor', cIdeal, 'MarkerSize', 10);
-    legend(ax, [hR hI hS hM hF hB], {'tu simulación', 'referencia ideal', 'salida', ...
-           sprintf('meta (%g m)', p.x_meta), sprintf('frenada (%g m)', ctrl.x_fren), ...
-           sprintf('fin caja (%g m)', p.x_box)}, 'Location','northeastoutside', 'AutoUpdate','off');
-    yI = -1.8;  yR = 0;                                   % carriles visuales
+    %% HUD
+    S.cab = av2_cabecera(fig, op.titulo, op.subtitulo, [0.012 0.85 0.56 0.135]);
+    vmax = 10*ceil(max([hist.vx id.v])*3.6*1.15/10);
+    S.dri = av2_hudConduccion(fig, [0.012 0.02 0.34 0.25], vmax, 0.5);
+    S.pro = progreso(fig, [0.70 0.80 0.288 0.185], p, ctrl, Xmax - 25, op.fantasma);
+    cols = [T.coche1; T.fantasma];  nS = 1 + op.fantasma;
+    Xs = {hist.x, id.x};  Vs = {hist.vx*3.6, id.v*3.6};
+    refV = struct('y', ctrl.v_cru*3.6, 'color', [0.7 0.7 0.7], 'txt', 'v_{cru}', 'estilo', ':');
+    S.sv = av2_serie(fig, [0.70 0.43 0.288 0.355], 'VELOCIDAD vs POSICIÓN', 'v [km/h]', ...
+                     Xs(1:nS), Vs(1:nS), cols(1:nS,:), refV, 'x [m]');
+    refF = struct('y', {p.Fx_drive_max, -min(p.Fx_brake_max, FxAg), FxAg}, ...
+                  'color', {T.ok, T.peligro, [0.8 0.8 0.8]}, 'txt', {'motor', 'freno', 'agarre'}, ...
+                  'estilo', {':', ':', '--'});
+    Ts = {hist.t, id.t};  Fs = {hist.Fx, id.Fx};
+    S.sf = av2_serie(fig, [0.70 0.02 0.288 0.395], 'FUERZA LONGITUDINAL', 'F_x [N]', Ts(1:nS), Fs(1:nS), cols(1:nS,:), refF);
+    if op.leyenda
+        it = {T.coche1, 'tu simulación (hist)', 'coche'};
+        if op.fantasma, it = [it; {T.fantasma, 'referencia ideal (cálculo propio)', 'fantasma'}]; end
+        it = [it; {[], 'estela: velocidad (azul lento, rojo rápido)', 'velocidad'}; ...
+              {T.naranja, 'orden de frenada (x_{fren})', 'linea'}; {[0.55 0.30 0.30], 'caja de frenada (hasta x_{box})', 'coche'}];
+        av2_leyenda(fig, it);
+    end
+    S.avi = av2_aviso(fig);
 
-    %% Gráfica 1: v(x)
-    ax2 = axes('Parent', fig, 'Position', [0.07 0.07 0.4 0.23]); hold(ax2,'on'); grid(ax2,'on');
-    plot(ax2, id.x, id.v*3.6, '--', 'Color', cIdeal, 'LineWidth', 1.2);
-    plot(ax2, hist.x, hist.vx*3.6, 'Color', [0.85 0.85 0.85]);
-    xline(ax2, p.x_meta, 'k-');  xline(ax2, ctrl.x_fren, '-', 'Color', [1 0.5 0]);  xline(ax2, p.x_box, 'r-');
-    yline(ax2, ctrl.v_cru*3.6, 'k:', 'v_{cru}');
-    vR = plot(ax2, NaN, NaN, 'Color', cReal, 'LineWidth', 1.5);
-    pR = plot(ax2, NaN, NaN, 'o', 'Color', cReal, 'MarkerFaceColor', cReal);
-    xlim(ax2, [0 Xmax]);  ylim(ax2, [0 max([hist.vx id.v])*3.6*1.15]);
-    xlabel(ax2, 'x [m]');  ylabel(ax2, 'v [km/h]');  title(ax2, 'v(x): real (gris) vs ideal (verde)');
+    S.ax = ax;  S.op = op;  S.h = hist;  S.D = D;  S.id = id;  S.car = car;  S.carI = carI;  S.E = E;
+    S.yR = yR;  S.yI = yI;  S.p = p;  S.ctrl = ctrl;  S.t_meta = t_meta;  S.cam = [];  S.kprev = [1 1];
+    S.dt = dt;  S.escena.centro = [p.x_box/2 0];  S.escena.radio = p.x_box*0.6;
+    av2_reproducir(fig, tt, S, @dibujar, op);
+end
 
-    %% Gráfica 2: Fx(t) y límites
-    ax3 = axes('Parent', fig, 'Position', [0.57 0.07 0.4 0.23]); hold(ax3,'on'); grid(ax3,'on');
-    plot(ax3, id.t, id.Fx, '--', 'Color', cIdeal, 'LineWidth', 1.2);
-    yline(ax3,  p.Fx_drive_max, 'b:', 'motor');   yline(ax3, -p.Fx_brake_max, 'm:', 'freno');
-    yline(ax3,  FxAgarre, 'k-', 'agarre');        yline(ax3, -FxAgarre, 'k-', 'agarre');
-    fR = plot(ax3, NaN, NaN, 'Color', cReal, 'LineWidth', 1.5);
-    xlim(ax3, [0 max(hist.t(end), id.t(end))]);
-    ylim(ax3, 1.15*[-max(p.Fx_brake_max, FxAgarre), max(p.Fx_drive_max, FxAgarre)]);
-    xlabel(ax3, 't [s]');  ylabel(ax3, 'F_x [N]');  title(ax3, 'F_x pedida (gris) vs límites');
-
-    %% Bucle
-    n = max(numel(hist.t), numel(id.t));
-    idx = unique([1:paso:n, n]);
-    while true
-    for k = idx
-        if ~isvalid(fig), return; end
-        kr = min(k, numel(hist.t));  ki = min(k, numel(id.t));
-        X = hist.x(kr);  XI = id.x(ki);
-        set(tfR, 'Matrix', makehgtform('translate', [X yR 0]));
-        set(tfI, 'Matrix', makehgtform('translate', [XI yI 0]));
-        set(luzR, 'Visible', ternario(hist.Fx(kr) < 0, 'on', 'off'));
-        set(luzI, 'Visible', ternario(id.Fx(ki) < 0, 'on', 'off'));
-        set(vR, 'XData', hist.x(1:kr), 'YData', hist.vx(1:kr)*3.6);
-        set(pR, 'XData', X, 'YData', hist.vx(kr)*3.6);
-        set(fR, 'XData', hist.t(1:kr), 'YData', hist.Fx(1:kr));
-        if seguir
-            camtarget(ax, [X+3 0 0.3]);
-            campos(ax, [X-12, -7, 5]);
-            camva(ax, 45);
-        end
-        aviso = '';
-        if X > p.x_box, aviso = sprintf('   ¡FUERA DE CAJA! (+%.1f m)', X - p.x_box); end
-        title(ax, {sprintf('t = %.2f s   x = %.1f m   v_x = %.0f km/h   F_x = %.0f N%s', ...
-                   hist.t(kr), X, hist.vx(kr)*3.6, hist.Fx(kr), aviso), ...
-                   sprintf('ideal: x = %.1f m   v = %.0f km/h   (para en %.1f m)', ...
-                   XI, id.v(ki)*3.6, id.x(end))});
-        drawnow;
-        if ~isempty(gif)
-            exportgraphics(fig, gif, 'Append', k ~= idx(1));
+%% ---------------------------------------------------------------------------------------------
+function S = dibujar(S, k, dtSim)
+    h = S.h;  D = S.D;  id = S.id;  p = S.p;  T = av2_tema();
+    kr = min(k, numel(h.t));  ki = min(k, numel(id.t));
+    X = h.x(kr);  t = (k-1)*S.dt;
+    frenando = h.Fx(kr) < 0;  parado = kr == numel(h.t);
+    S.car = av2_moverCoche(S.car, X, S.yR, 0, 0, X - h.x(S.kprev(1)), frenando, ...
+                           av2_colorAssi(ternario(parado, 'fin', 'conduciendo'), t));
+    if ~isempty(S.carI)
+        S.carI = av2_moverCoche(S.carI, id.x(ki), S.yI, 0, 0, id.x(ki) - id.x(S.kprev(2)), id.Fx(ki) < 0, []);
+    end
+    S.kprev = [kr ki];
+    av2_actEstela(S.E, kr);
+    av2_actConduccion(S.dri, h.vx(kr)*3.6, D.acel(kr), D.freno(kr), 0);
+    av2_actSerie(S.sv, [kr ki]);  av2_actSerie(S.sf, [kr ki]);
+    actProgreso(S.pro, X, id.x(ki));
+    if parado, fase = 'PARADO'; elseif frenando, fase = 'FRENANDO'; elseif h.vx(kr) < 0.98*S.ctrl.v_cru, fase = 'ACELERANDO';
+    else, fase = 'CRUCERO'; end
+    leyenda = '';
+    if ~isempty(S.carI)
+        leyenda = sprintf('   \\color[rgb]{%.2f %.2f %.2f}\\bullet tu simulación  \\color[rgb]{%.2f %.2f %.2f}\\bullet ideal', T.coche1, T.fantasma);
+    end
+    av2_actCabecera(S.cab, t, sprintf('%s · x = %.1f m · F_x = %+.0f N%s', fase, X, h.Fx(kr), leyenda));
+    if parado
+        if X <= p.x_box
+            av2_actAviso(S.avi, sprintf('PARADO EN %.1f m  ·  OK (caja hasta %g m)', X, p.x_box), [0.05 0.45 0.15]);
         else
-            pause(paso*dt);
+            av2_actAviso(S.avi, sprintf('FUERA DE CAJA: +%.1f m', X - p.x_box), [0.75 0.05 0.05]);
         end
+    elseif isfinite(S.t_meta) && t >= S.t_meta && t < S.t_meta + 2.5
+        av2_actAviso(S.avi, sprintf('META %g m  ·  %.2f s', p.x_meta, S.t_meta), [0.05 0.30 0.60]);
+    elseif X > p.x_box
+        av2_actAviso(S.avi, sprintf('FUERA DE CAJA: +%.1f m', X - p.x_box), [0.75 0.05 0.05]);
+    else
+        av2_actAviso(S.avi, '');
     end
-    if ~isempty(gif) || ~isvalid(fig), return; end
-    pause(1);
+    S.cam = av2_camara(S.ax, S.op.camara, X, 0, 0, S.cam, dtSim, S.escena);
+end
+
+function P = progreso(fig, pos, p, ctrl, xmax, fantasma)
+% Barra horizontal 0..xmax con salida, meta, frenada y fin de caja, y la posición de los coches.
+    T = av2_tema();
+    [ax, ar] = av2_panel(fig, pos, 'POSICIÓN EN LA RECTA');
+    x0 = 0.12;  x1 = ar - 0.12;  f = @(x) x0 + (x1 - x0)*x/xmax;
+    yb = 0.42;
+    patch('Parent', ax, 'XData', [x0 x1 x1 x0], 'YData', yb + [-0.04 -0.04 0.04 0.04], 'FaceColor', [0.25 0.26 0.29], 'EdgeColor', 'none');
+    patch('Parent', ax, 'XData', [f(p.x_meta) f(p.x_box) f(p.x_box) f(p.x_meta)], 'YData', yb + [-0.04 -0.04 0.04 0.04], ...
+          'FaceColor', [0.55 0.20 0.20], 'EdgeColor', 'none');
+    marcas = {0, 'salida', [1 1 1]; p.x_meta, sprintf('%g', p.x_meta), [1 1 1]; ...
+              ctrl.x_fren, 'fren.', T.naranja; p.x_box, sprintf('%g m', p.x_box), T.peligro};
+    for i = 1:size(marcas,1)
+        plot(ax, f(marcas{i,1})*[1 1], yb + [-0.10 0.10], '-', 'Color', marcas{i,3}, 'LineWidth', 1.5);
+        av2_texto(ax, f(marcas{i,1}), yb - 0.17, marcas{i,2}, 0.10, marcas{i,3}, 'HorizontalAlignment', 'center');
+    end
+    P.f = f;  P.yb = yb;
+    P.r = plot(ax, NaN, NaN, 'v', 'MarkerSize', 11, 'MarkerFaceColor', T.coche1, 'MarkerEdgeColor', [1 1 1]);
+    if fantasma
+        P.i = plot(ax, NaN, NaN, '^', 'MarkerSize', 9, 'MarkerFaceColor', T.fantasma, 'MarkerEdgeColor', [1 1 1]);
+    else, P.i = []; end
+    P.txt = av2_texto(ax, ar - 0.06, 0.80, '', 0.12, T.texto, 'HorizontalAlignment', 'right');
+end
+
+function actProgreso(P, xr, xi)
+    set(P.r, 'XData', P.f(xr), 'YData', P.yb + 0.12);
+    if ~isempty(P.i), set(P.i, 'XData', P.f(xi), 'YData', P.yb - 0.12);
+        set(P.txt, 'String', sprintf('ventaja ideal: %+.1f m', xi - xr));
     end
 end
 
 function id = perfilIdeal(p, ctrl, dt)
-% Referencia ideal: acelera a tope, crucero a v_cru y frena a tope de agarre justo a tiempo
-% para parar en x_box. Misma física longitudinal que pasoDinamico (aero + rodadura).
+% Referencia ideal (copiada de animarE1): acelera a tope, crucero a v_cru y frena a tope de
+% agarre justo a tiempo para parar en x_box. Misma física longitudinal que pasoDinamico.
     L = p.ld + p.lt;
     FxAg = p.mu_d*p.m*p.g*p.lt/L + p.mu_t*p.m*p.g*p.ld/L;
     Fmot = min(p.Fx_drive_max, FxAg);  Ffre = min(p.Fx_brake_max, FxAg);
@@ -142,24 +195,6 @@ function id = perfilIdeal(p, ctrl, dt)
         if frenando && v <= 0.05, break; end
     end
     f = 1:k;  id.t = id.t(f); id.x = id.x(f); id.v = id.v(f); id.Fx = id.Fx(f);
-end
-
-function h = lineaSuelo(ax, x, c)
-    h = line(ax, [x x], [-3 3], [0.03 0.03], 'Color', c, 'LineWidth', 3);
-end
-
-function [tf, luz] = crearCoche(ax, p, color, alfa)
-% Caja en ejes del vehículo, origen en el CG, x hacia delante.
-    ancho = 1.4; alto = 0.5;
-    xs = [-(p.lt + 0.3), p.ld + 0.3];  ys = [-ancho/2, ancho/2];  zs = [0, alto];
-    [Xc, Yc, Zc] = ndgrid(xs, ys, zs);
-    F = [1 2 4 3; 5 6 8 7; 1 2 6 5; 3 4 8 7; 1 3 7 5; 2 4 8 6];
-    tf = hgtransform('Parent', ax);
-    patch('Vertices', [Xc(:) Yc(:) Zc(:)], 'Faces', F, 'FaceColor', color, 'FaceAlpha', alfa, 'Parent', tf);
-    line([p.ld+0.3, p.ld+1.0], [0 0], [alto alto], 'Color','k', 'LineWidth', 3, 'Parent', tf);
-    xb = xs(1) - 0.02;
-    luz = patch([xb xb xb xb], [-0.7 0.7 0.7 -0.7], [0.1 0.1 alto+0.35 alto+0.35], [1 0 0], ...
-                'EdgeColor',[1 0.9 0.9], 'LineWidth', 2, 'Parent', tf, 'Visible','off');   % sobresale para verse desde arriba
 end
 
 function out = ternario(c, a, b)

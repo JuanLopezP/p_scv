@@ -16,7 +16,6 @@ temario_practicas/
 slprj/
 sccprj/
 codegen/
-octave-workspace
 
 # ---- MATLAB: resultados generados -----------------------------------
 # Los .mat de resultados se regeneran ejecutando los ensayos.

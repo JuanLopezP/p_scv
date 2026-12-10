@@ -297,10 +297,10 @@ Desde aquí, el nivel 4 es el que usa el selector por defecto si no se indica `p
 Es lo esperado. En la E3 el control de velocidad mantiene $v_x$ casi constante, y a 7 m/s la $K$ de la tabla y la $K$ fija del N2 son casi iguales.
 
 **Por qué tiene estas limitaciones:**
-- **Solo se nota si la velocidad cambia.** Por ejemplo con un perfil de velocidad, al arrancar o al frenar antes de una curva. Con velocidad constante no aporta nada.
-- **No arregla la saturación del neumático.** Corrige la hipótesis de velocidad constante del modelo, pero el modelo sigue teniendo neumático lineal. A 9 y 10 m/s sigue igual que el N2.
+- **Solo se nota si la velocidad cambia.** Al incorporar el perfil de velocidad, sí se podría notar el efecto en los ajustes de las ganancias y permitiría sacarle un mayor partido. Sin embargo, manteniendo una velocidad constante no aporta nada.
+- **No arregla la saturación del neumático.** El modelo sigue teniendo neumático lineal. A 9 y 10 m/s sigue igual que el N2.
 
-**Qué aprendí:** el gain scheduling no mejora el resultado en la E3, pero deja el controlador preparado si quiero añadir un perfil de velocidad.
+**Qué aprendí:** el gain scheduling no mejora el resultado en la E3, pero deja el controlador preparado para incorporarle el perfil de velocidad.
 
 
 ## 6. Conclusiones del LQR y siguiente paso

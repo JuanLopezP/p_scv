@@ -1,0 +1,10 @@
+Pista: 213 m | kappa máx = 0.199 1/m (R = 5.0 m)
+Perfil: v mín = 7.7 m/s (curva más cerrada) | v máx = 25.0 m/s
+
+| Caso | t vuelta [s] | e_y máx [m] | a_y máx [m/s^2] |
+|---|---|---|---|
+| v fija 7 m/s | 30.21 | 0.02 | 10.7 |
+| v fija 8 m/s | 26.46 | 0.06 | 13.8 |
+| Perfil (eta 0.85, v_max 25) | 12.51 | 0.02 | 12.5 |
+Mejora frente a v fija 7 m/s: 17.7 s menos (59 %)
+Figuras guardadas en ../docs/figuras/ (PV1, PV2, PV3)

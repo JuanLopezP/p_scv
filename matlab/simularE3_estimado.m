@@ -1,8 +1,6 @@
 function hist = simularE3_estimado(z0, p, centro, dt)
-% Autocross E3 (sin obstáculo) en el que los controladores reciben el estado
-% ESTIMADO por el EKF de la P5 (sensores + estimadorEstado) en lugar del real.
-% Mismo orden que simularE5: sensores -> estimador -> velocidad -> lateral -> planta.
-% Solo para ensayos; los simuladores del profesor no se tocan.
+% E3 sin obstáculo con el estado estimado por el EKF de la P5 en vez del real.
+% Mismo orden que simularE5: sensores, estimador, velocidad, lateral y planta. Solo para ensayos.
     z = z0;
     mem_e.xh = z0(1:4);  mem_e.P = diag([1 1 0.2 1]);   % EKF (semilla, igual que E5)
     mem_lat.idx = 1;  e_int = 0;  u = [0;0];

@@ -25,7 +25,7 @@
 Lista completa, con el nombre de cada variable en el código: [nomenclatura](nomenclatura.md).
 </details>
 
-> Fuente principal: `mpc/LEEME_MPC.md` (§2 niveles, §3 resultados) y `apuntes_control_lateral/seccion5_mpc.md`.
+> Fuente de los resultados: `pruebaNivel1_preview.m` … `pruebaNivel4_restricciones.m` y `pruebaMPC_E3.m` (salidas en `matlab/figuras_MPC/`). Teoría: [`anexos/B_apuntes_estudio.md`](anexos/B_apuntes_estudio.md).
 
 
 ## 1. Qué es el MPC y qué añade al LQR
@@ -293,12 +293,11 @@ e_y predicho al final del horizonte: (A) 0.002 m   (B) 0.002 m
 
 | | Medio [ms] | Máximo [ms] |
 |---|---|---|
-| Sin límites | 1,7 | 10 |
-| Con límites de volante | 3,0 | 73–100 |
-| Con agarre | 3,2–3,6 | 80–108 |
-| Con agarre (MATLAB, `quadprog`) | 4–5 | 85 |
+| Sin límites | 0,2–0,3 | 1–12 |
+| Con límites de volante (`quadprog`) | 2,0–2,3 | 5–25 |
+| Con agarre (`quadprog`) | 5,0–5,3 | 16–76 |
 
-El tiempo medio cabe de sobra en los 50 ms de $T_s$. El máximo no: pasa de 50 ms. Casi siempre es la primera llamada, que prepara la pista y la Riccati, o un cambio de $v_x$ que obliga a rehacer el modelo. En simulación no importa, pero en un coche real habría que hacer esa preparación antes de arrancar.
+Medido en MATLAB a 7–10 m/s. El tiempo medio cabe de sobra en los 50 ms de $T_s$. El máximo no siempre: con agarre llega a 76 ms. Casi siempre es la primera llamada, que prepara la pista y la Riccati, o un cambio de $v_x$ que obliga a rehacer el modelo. En simulación no importa, pero en un coche real habría que hacer esa preparación antes de arrancar.
 
 **Por qué tiene estas limitaciones:**
 - **En esta pista los límites de volante no se activan**, así que no puedo demostrar con la E3 la ventaja de tenerlos dentro del QP. Haría falta un escenario que los fuerce: una dirección más lenta, una pista más cerrada o ruido en la medida.

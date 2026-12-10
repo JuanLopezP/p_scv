@@ -1,6 +1,5 @@
 function [delta, mem] = controlLateralLQR_niveles(est, path, p, mem)
-% Sub-selector del LQR: elige el nivel con p.lqr.nivel (0..4; por defecto 4 = LQR final).
-% En controlLateral.m, el caso 3 llama a esta función.
+% Selector del LQR por niveles: p.lqr.nivel = 0..4 (por defecto 4, el final).
     nivel = 4;                                   % LQR final por defecto
     if isfield(p,'lqr') && isfield(p.lqr,'nivel'), nivel = p.lqr.nivel; end
     switch nivel

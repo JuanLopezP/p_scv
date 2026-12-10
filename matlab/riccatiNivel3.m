@@ -1,12 +1,8 @@
 % RICCATINIVEL3  Nivel 3: de dónde sale K.
-% Resuelve la ecuación de Riccati discreta iterando HACIA ATRÁS, guarda cómo
-% evoluciona K en cada iteración y la compara con dlqr.
-% Se repite con R x100 para ver el efecto del peso del volante.
-% Además simula el lazo cerrado LINEAL desde e_y = 0,1 m para comparar el
-% "tiempo de convergencia de K" con el tiempo real de corrección del coche.
-%
-% Usa: parametrosLQR.m, modeloEuler.m (los mismos que los niveles 0-2).
-% Fuentes: apuntes §4.3; Franklin-Powell-Workman §9.3 (pp. 422-430).
+% Itero Riccati hacia atrás, guardo cómo cambia K y la comparo con dlqr.
+% Lo repito con R x100 para ver el efecto del peso del volante.
+% También simulo el lazo lineal desde e_y = 0,1 m para comparar cuánto tarda
+% K en estabilizarse con lo que tarda el coche en corregir.
 
 clear; parametrosLQR;                    % p.v_set = 7 m/s, dt = 0,002 s
 [Ad, Bd, Q, R0] = modeloEuler(p);

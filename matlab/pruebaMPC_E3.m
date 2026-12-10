@@ -1,12 +1,7 @@
-% PRUEBAMPC_E3  (Niveles 4 y 5) Ensayo E3 (autocross) de 7 a 10 m/s:
-% PP, Stanley, LQR con ff, MPC sin restricciones y MPC con restricciones.
-% Misma tabla que docs/04a (Resultados detallados §2-§3) y LEEME_LQR, más el tiempo de cálculo
-% del MPC por llamada.
-% Métricas: |e| medio y máximo (error lateral del CG, errorLateral), tiempo
-% de vuelta, a_y máx, % de tiempo con delta saturado, máx |d(delta)/dt| y,
-% (dd/dt 2ms: entre pasos de planta, la de LEEME_LQR; dd/dt 50ms: medida en
-% ventanas de 0,05 s, la justa para el MPC, que cambia delta a saltos cada Ts)
-% para el MPC, tiempo medio / máximo de cálculo por llamada.
+% PRUEBAMPC_E3  E3 de 7 a 10 m/s con PP, Stanley, LQR con ff y MPC (sin y con restricciones).
+% Saco error medio y máximo, tiempo de vuelta, a_y máx, % con volante saturado,
+% máx d(delta)/dt (cada 2 ms y en ventanas de 50 ms, la justa para el MPC)
+% y el tiempo de cálculo del MPC por llamada.
 
 parametrosMPC;
 [centro, cono_izq, cono_der] = generarPista(3.0);

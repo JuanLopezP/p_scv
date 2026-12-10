@@ -1,26 +1,9 @@
 function [kap, s0, pista] = previewCurvatura(pista, X, Y, vx, Ts, N)
-% PREVIEWCURVATURA  (Nivel 1) Curvatura de la pista en los puntos por los que
-% PASARÁ el coche a lo largo del horizonte del MPC.
-%
+% PREVIEWCURVATURA  Curvatura en los puntos por los que pasará el coche en el horizonte del MPC.
 %   [kap, s0, pista] = previewCurvatura(pista, X, Y, vx, Ts, N)
-%
-%   pista : salida de prepararPista (lqr/). Si no tiene los campos s y L,
-%           se añaden aquí y se devuelven para guardarlos en mem.
-%   X, Y  : posición del CG
-%   vx    : velocidad longitudinal actual [m/s]
-%   Ts, N : periodo y nº de pasos del horizonte del MPC
-%
-%   kap : (N+1) x 1, kappa_0 ... kappa_N  [1/m]  (kappa_0 = donde estoy ahora)
-%   s0  : abscisa curvilínea actual del CG sobre la línea central [m]
-%
-% HIPÓTESIS (la misma que el modelo interno): vx constante durante el
-% horizonte. Entonces el paso i del horizonte cae en
-%       s_i = s0 + i * vx * Ts ,   i = 0..N
-% y kappa_i se interpola en kappa(s) de la pista.
-%
-% PISTA CERRADA: s_i puede pasar de la longitud de la vuelta L. Se usa
-% mod(s_i, L) y se repite el primer punto al final de la tabla (s = L) para
-% que la interpolación entre el último vértice y el primero sea continua.
+%   kap: kappa_0..kappa_N (kappa_0 es donde estoy).  s0: distancia recorrida ahora.
+% Supongo vx constante en el horizonte (igual que el modelo), así que el paso i
+% cae en s_i = s0 + i*vx*Ts. Como la pista es cerrada uso mod(s_i, L).
 
     % ---- abscisa s de cada vértice (una vez)
     if ~isfield(pista, 's')
@@ -45,7 +28,7 @@ function [kap, s0, pista] = previewCurvatura(pista, X, Y, vx, Ts, N)
 end
 
 function [t, dist] = proyectarT(A, B, X, Y)
-% Fracción t in [0,1] de la proyección de (X,Y) sobre el segmento A->B
+% Dónde cae (X,Y) sobre el tramo A->B (t entre 0 y 1) y a qué distancia
     d = B - A;  L2 = d*d.';
     t = ((X-A(1))*d(1) + (Y-A(2))*d(2)) / L2;
     t = min(max(t, 0), 1);

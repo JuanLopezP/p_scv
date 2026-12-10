@@ -1,16 +1,15 @@
-% DEMOPERFILVELOCIDAD  Ensayo del perfil de velocidad en E3 (autocross).
-%   Ejecutar desde matlab/. No toca ningún archivo existente.
-%   1) Calcula el perfil y lo dibuja junto a la curvatura.
-%   2) Corre E3 con velocidad fija (como hasta ahora) y con perfil.
-%   3) Imprime la tabla "antes -> después" y guarda las figuras en ../docs/figuras/.
+% DEMOPERFILVELOCIDAD  Ensayo del perfil de velocidad en E3. Se ejecuta desde matlab/.
+% 1) Calculo el perfil y lo dibujo junto a la curvatura.
+% 2) Corro E3 con velocidad fija y con perfil.
+% 3) Saco la tabla antes -> después y guardo PV1, PV2 y PV3 en ../docs/figuras/.
 
 parametrosMPC;                 % vehículo + E3 + MPC (mismos valores que el livescript)
 p.elegir_modelo = 4;           % MPC (funciona igual con 1, 2 y 3)
 
-% Ajustes del perfil (si no se ponen, se usan estos mismos por defecto)
+% Ajustes del perfil para E3 (v_max y a_fren llevados al límite, ver 04d §4)
 p.perfil.eta    = 0.85;        % fracción del agarre lateral en curva
-p.perfil.v_max  = 16;          % tope en recta [m/s]
-p.perfil.a_fren = 6;           % deceleración planificada [m/s^2]
+p.perfil.v_max  = 25;          % tope en recta [m/s]
+p.perfil.a_fren = 12;          % deceleración planificada [m/s^2]
 p.perfil.t_ant  = 0.4;         % anticipación al consultar el perfil [s]
 
 ancho = 3.0;

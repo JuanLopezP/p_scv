@@ -1,6 +1,5 @@
-% VERPISTAYCURVATURA  Ayuda para leer la figura del nivel 1: la pista vista
-% desde arriba (X, Y) junto a su curvatura kappa(s), con las mismas marcas de
-% distancia s en las dos, y los puntos del horizonte del MPC en ambas.
+% VERPISTAYCURVATURA  Pista vista desde arriba junto a su curvatura kappa(s),
+% con las mismas marcas de distancia s y los puntos del horizonte del MPC.
 
 centro = generarPista(3.0);
 pista  = prepararPista(centro, 5);

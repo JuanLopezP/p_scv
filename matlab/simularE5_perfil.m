@@ -1,16 +1,10 @@
 function hist = simularE5_perfil(z0, p, centro, obst, dt)
-% SIMULARE5_PERFIL  E5 (estado estimado por EKF + frenado de emergencia) con
-%   PERFIL DE VELOCIDAD en vez de v_set fijo.
-%   Copia de simularE5 (misma entrada y salida) con UN cambio: ref.v_set sale
-%   del perfil, consultado con la posición ESTIMADA (est.X, est.Y), que es lo
-%   único que conoce el coche. Registra además v_ref.
-%
+% SIMULARE5_PERFIL  E5 (EKF + frenado de emergencia) con perfil de velocidad.
 %   hist = simularE5_perfil(z0, p, centro, obst, dt)
-%
-%   Ajustes opcionales: p.perfil.* (ver perfilVelocidad) y p.perfil.t_ant.
-%   Con ruido hace falta más margen que en E3. Probado en Octave con 5 semillas:
-%   p.perfil.eta = 0.7; p.perfil.t_ant = 0.6; p.perfil.v_max = 11;
-%   (con los valores de E3, v_max = 16, el coche se sale de la pista).
+% Es simularE5 con un solo cambio: ref.v_set sale del perfil, consultado con la
+% posición estimada. Además guardo v_ref.
+% Con ruido necesito más margen que en E3: eta = 0.7, t_ant = 0.6, v_max = 11.
+% Con los ajustes de E3 (v_max = 16) el coche se sale de la pista.
     perfil = perfilVelocidad(centro, p);             % UNA vez, antes de correr
     t_ant = 0.4;
     if isfield(p,'perfil') && isfield(p.perfil,'t_ant'), t_ant = p.perfil.t_ant; end
@@ -33,7 +27,7 @@ function hist = simularE5_perfil(z0, p, centro, obst, dt)
         % (2) ESTIMADOR (EKF)
         [est, mem_e] = estimadorEstado(med, u, p, mem_e, dt);
         % (3) LONGITUDINAL (P3): sin líder -> control de velocidad puro
-        % >>> ÚNICO CAMBIO respecto a simularE5: consigna desde el perfil
+        % ÚNICO CAMBIO: consigna desde el perfil
         ref.v_set = velocidadPerfil(perfil, est.X, est.Y, est.vx, t_ant);
         ref.lead_X = est.X + 1e6;  ref.lead_vx = ref.v_set;
         [Fx, mem_l] = controlLongitudinal(est, ref, p, mem_l);

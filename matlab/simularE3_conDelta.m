@@ -1,6 +1,5 @@
 function hist = simularE3_conDelta(z0, p, centro, dt)
-% Copia de simularE3 que ADEMÁS registra delta y a_y (solo para ensayos;
-% el simulador del profesor no se toca).
+% Copia de simularE3 que además guarda delta y a_y. Solo para ensayos.
     z = z0;  N = size(centro,1);
     mem_lat.idx = 1;  e_int = 0;
     Nmax = 60000;                         
@@ -10,11 +9,11 @@ function hist = simularE3_conDelta(z0, p, centro, dt)
     ctrl.Kp = p.Kp_v;  ctrl.Ki = p.Ki_v;   % ganancias del PI de la P4
     for k = 1:Nmax
         est.X=z(1); est.Y=z(2); est.psi=z(3); est.vx=z(4); est.vy=z(5); est.r=z(6);
-        % Control lateral (Pure Pursuit)
+        % Control lateral (el de p.elegir_modelo)
         [delta, mem_lat] = controlLateral(est, centro, p, mem_lat);
         % Control longitudinal (velocidad objetivo, PI simple)
         [Fx, e_int] = controlVelocidadSimple(p.v_set, z(4), e_int, dt, ctrl, p);
-        % Planta (bicicleta dinámica de L2)
+        % Planta (bicicleta dinámica)
         z = pasoDinamico(z, [Fx; delta], p, dt);
         % Registro + error lateral
         t(k)=(k-1)*dt; X(k)=z(1); Y(k)=z(2); PSI(k)=z(3); VX(k)=z(4);

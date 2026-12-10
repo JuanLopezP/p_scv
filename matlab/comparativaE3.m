@@ -1,20 +1,7 @@
-% COMPARATIVAE3  PP vs Stanley vs LQR final en el ensayo E3 (autocross).
-% No modifica ningún controlador ni el simulador: solo cambia
-% p.elegir_modelo (1 PP, 2 Stanley, 3 LQR) y p.v_set antes de cada vuelta.
-% LQR final = nivel 4 (controlLateralLQR: K(v) + prealimentación + ZOH).
-%
-% Salidas (carpeta 'figuras_comparativa'):
-%   C1_trayectoria_8ms.png   pista, conos y trayectoria de los 3 a 8 m/s (+ zoom)
-%   C2_error_7ms.png         error lateral e_y(t) a 7 m/s
-%   C3_error_8ms.png         error lateral e_y(t) a 8 m/s
-%   C4_volante_8ms.png       ángulo de dirección delta(t) a 8 m/s
-%   C5_metricas_vs_v.png     error máx., a_y máx. y suavidad del volante vs v
-%   tabla_comparativa.md     tabla de métricas a 7, 8, 9 y 10 m/s
-%
-% Error lateral "real": se mide con erroresSeguimiento (pista interpolada),
-% igual para los tres controladores, para que la comparación sea justa.
-% Requisitos: p (livescript o parametrosLQR), simularE3_conDelta, generarPista,
-% controlLateral y los .m del LQR.
+% COMPARATIVAE3  PP, Stanley y LQR final en E3 a 7, 8, 9 y 10 m/s.
+% Solo cambio p.elegir_modelo y p.v_set antes de cada vuelta.
+% El error lo mido igual para los tres (erroresSeguimiento) para comparar justo.
+% Guarda en figuras_comparativa/ las figuras C1 a C5 y tabla_comparativa.md.
 
 if ~exist('p','var') || ~isfield(p,'Cad'), parametrosLQR; end
 carpeta = 'figuras_comparativa';  if ~exist(carpeta,'dir'), mkdir(carpeta); end

@@ -1,7 +1,6 @@
 function hist = simularE3_robusto(z0, p_ctrl, p_planta, centro, dt)
-% Copia de simularE3_conDelta en la que el CONTROLADOR usa p_ctrl (lo que
-% "cree" que es el coche) y la PLANTA (pasoDinamico) usa p_planta (el coche
-% "real"). Solo para el ensayo de robustez; el simulador del profesor no se toca.
+% Copia de simularE3_conDelta en la que el controlador usa p_ctrl (lo que cree
+% que es el coche) y la planta usa p_planta (el coche real). Para el ensayo de robustez.
     z = z0;
     mem_lat.idx = 1;  e_int = 0;
     Nmax = 60000;

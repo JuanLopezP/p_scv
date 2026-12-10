@@ -1,143 +1,139 @@
 function animarE5(hist, centro, cono_izq, cono_der, obst, p, varargin)
-% ANIMARE5  Animación "3D" de la prueba E5 (P5: EKF + frenado de emergencia por TTC).
-%   animarE5(hist, centro, cono_izq, cono_der, obst, p)
-%   animarE5(..., 'seguir', true)        -> cámara de persecución (por defecto, vista de toda la pista)
-%   animarE5(..., 'paso', 25)            -> submuestreo (muestras por fotograma)
-%   animarE5(..., 'gif', 'e5.gif')       -> guarda un GIF de una pasada (R2022a+)
-%   animarE5(..., 'video', 'e5.mp4')     -> graba un MP4 (una pasada, a tiempo real) y cierra
-%   animarE5(..., 'fps', 30)             -> fotogramas por segundo del vídeo
+% ANIMARE5  Animación de E5 (EKF + frenado de emergencia por TTC) a partir de simularE5.
+%   animarE5(hist, centro, cono_izq, cono_der, obst, p)     -> mismas entradas que animarE5
+%   Opciones ('nombre', valor): las mismas que animarE3 ('camara', 'video', 'fps',
+%   'velocidad', 'foto', 'fotoArchivo', 'resolucion', 'titulo', 'subtitulo', 'sepConos',
+%   'bucle') y además:
+%     'nGps', 15        nº de fijos GPS recientes que se dibujan
+%     'fantasma', true  dibuja el coche ESTIMADO por el EKF (translúcido, magenta)
 %
-%   Usa la salida de simularE5: t, X, Y, psi, vx, Xh, Yh, psih, d_obs, stop, gps_X, gps_Y.
-%   Gris = coche VERDADERO (planta). Magenta translucido = coche ESTIMADO por el EKF (lo que
-%   "ven" los controladores). Puntos naranjas = últimos fijos GPS. Cubo rojo = obstáculo.
-%   Luz de freno roja encendida cuando el AEB está disparado (hist.stop).
-%   Gráficas: error de posición del EKF y distancia al obstáculo / velocidad.
-%   Ojo: d_obs es distancia CG-obstáculo, no parachoques-obstáculo.
-%   Se repite en bucle hasta cerrar la ventana (o Ctrl+C). Desde un .mlx, si no se mueve,
-%   lánzalo desde la Command Window. Las medidas de las cajas son solo visuales.
+%   Qué se ve:
+%     coche rojo       = estado VERDADERO (planta)
+%     coche magenta    = estado ESTIMADO por el EKF (lo que "ven" los controladores)
+%     puntos naranjas  = últimos fijos GPS (ruidosos, 20 Hz)
+%     barrera roja     = obstáculo (tamaño solo visual; el AEB usa su punto central)
+%     luces ASSI       = amarillo intermitente conduciendo, azul intermitente al disparar el AEB
+%   Gráficas: error de posición del EKF y TTC = d/v_x calculado con el estado ESTIMADO, igual
+%   que en frenadoEmergencia (rango al centro del obstáculo / vx estimada, solo si está delante).
+%   'leyenda', false quita el panel de leyenda (qué es cada color).
+%   'hud', false oculta todos los paneles (imagen limpia, p. ej. para la portada).
+%   Acepta también las llamadas de la versión anterior ('seguir', 'paso', argumentos
+%   posicionales): ver animacion/av2_legado.m.
+%   Solo MATLAB base (sin toolboxes).
 
-    op = struct('seguir', false, 'paso', 25, 'gif', '', 'video', '', 'fps', 30, 'nGps', 15);
-    for i = 1:2:numel(varargin), op.(varargin{i}) = varargin{i+1}; end
-    cV = [0.3 0.3 0.3];  cE = [0.85 0 0.85];  cRef = [0 0.6 0];  cG = [1 0.5 0];
+    op = struct('camara', 'persecucion', 'video', '', 'fps', 30, 'resolucion', [1280 720], ...
+                'velocidad', 1, 'foto', [], 'fotoArchivo', 'E5_foto.png', ...
+                'titulo', 'E5 · EKF + FRENADA DE EMERGENCIA', 'subtitulo', '', 'sepConos', 3, ...
+                'bucle', false, 'nGps', 15, 'fantasma', true, 'hud', true, 'leyenda', true, 'cerrarAlGrabar', true, 'oculta', false);
+    addpath(fullfile(fileparts(mfilename('fullpath')), 'animacion'));   % funciones av2_*
+    op = av2_opciones(op, av2_legado(varargin, {}));
+    T = av2_tema();
+    ctrl = av2_nombreControl(p);
+    if isempty(op.subtitulo)
+        op.subtitulo = sprintf('%s con estado estimado · GPS \\sigma = %.1f m · TTC < %.1f s', ...
+                               ctrl, campoO(p, 'gps_sigma', NaN), campoO(p, 'ttc_umbral', NaN));
+    end
+
+    %% Datos
+    D = av2_telemetria(hist, p);
     err = hypot(hist.X - hist.Xh, hist.Y - hist.Yh);
-    kG  = find(~isnan(hist.gps_X));                          % instantes con fijo GPS
+    dx = obst.X - hist.Xh;  dy = obst.Y - hist.Yh;
+    delante = cos(hist.psih).*dx + sin(hist.psih).*dy > 0;
+    ttc = hypot(dx, dy) ./ max(hist.vxh, 1e-3);
+    ttc(~delante | hist.vxh <= 0.1) = Inf;
+    ttcPlot = min(ttc, 8);
+    kG = find(~isnan(hist.gps_X));
     k_aeb = find(hist.stop, 1);
 
     %% Escena
-    fig = figure('Color','w','Name','E5 · EKF + AEB 3D','WindowStyle','normal','Visible','on');
-    vid = [];
-    if ~isempty(op.video)
-        dt0 = hist.t(2) - hist.t(1);
-        op.paso = max(1, round(1/(op.fps*dt0)));
-        set(fig, 'Units','pixels', 'Position', [50 50 1280 720], 'Resize','off');
-        [~,~,ext] = fileparts(op.video);
-        if strcmpi(ext, '.avi'), perfil = 'Motion JPEG AVI'; else, perfil = 'MPEG-4'; end
-        vid = VideoWriter(op.video, perfil);
-        vid.FrameRate = 1/(op.paso*dt0);
-        if strcmp(perfil, 'MPEG-4'), vid.Quality = 95; end
-        open(vid);
+    [fig, ax] = av2_escena('E5 · EKF + AEB v2', op.resolucion, op);
+    info = av2_pistaCerrada(ax, centro, cono_izq, cono_der, op.sepConos);
+    set(ax, 'XLim', info.xr, 'YLim', info.yr, 'ZLim', [-1 60]);
+    [~, io] = min(hypot(centro(:,1) - obst.X, centro(:,2) - obst.Y));
+    j = mod(io, size(centro,1)) + 1;
+    barrera(ax, obst.X, obst.Y, atan2(centro(j,2) - centro(io,2), centro(j,1) - centro(io,1)));
+    E = av2_estela(ax, hist.X, hist.Y, [], [], T.coche1, 0.30);
+    Eh = av2_estela(ax, hist.Xh, hist.Yh, [], [], T.ekf, 0.12, 0.011);
+    car = av2_coche(ax, p, T.coche1);
+    if op.fantasma, carE = av2_coche(ax, p, T.ekf, 0.40); else, carE = []; end
+    hG = plot3(ax, NaN, NaN, NaN, 'o', 'MarkerSize', 6, 'MarkerFaceColor', T.naranja, ...
+               'MarkerEdgeColor', [0.3 0.1 0], 'HandleVisibility', 'off');
+
+    %% HUD
+    S.cab = av2_cabecera(fig, op.titulo, op.subtitulo, [0.012 0.85 0.50 0.135]);
+    S.dri = av2_hudConduccion(fig, [0.012 0.02 0.34 0.25], 10*ceil(max(hist.vx)*3.6*1.2/10), campoO(p, 'delta_max', 0.5));
+    S.map = av2_minimapa(fig, [0.80 0.66 0.188 0.325], centro, [T.coche1; T.ekf], 'PISTA');
+    [xo, yo] = S.map.f(obst.X, obst.Y);
+    plot(S.map.ax, xo, yo, 'x', 'Color', T.peligro, 'MarkerSize', 10, 'LineWidth', 2.5);
+    refE = struct('y', campoO(p, 'gps_sigma', 0.5), 'color', T.naranja, 'txt', '\sigma_{GPS}', 'estilo', '--');
+    S.s1 = av2_serie(fig, [0.80 0.335 0.188 0.31], 'ERROR DEL EKF', '|p - p_{est}| [m]', hist.t, {err}, T.ekf, refE);
+    refT = struct('y', campoO(p, 'ttc_umbral', 2), 'color', T.peligro, 'txt', 'umbral', 'estilo', '--');
+    S.s2 = av2_serie(fig, [0.555 0.02 0.235 0.30], 'TTC QUE VE EL AEB', 'TTC [s]', hist.t, {ttcPlot}, T.acento, refT);
+    if op.leyenda
+        it = {T.coche1, 'coche REAL (planta)', 'coche'};
+        if op.fantasma, it = [it; {T.ekf, 'coche ESTIMADO por el EKF (lo que ve el control)', 'fantasma'}]; end
+        it = [it; {T.naranja, 'fijos GPS (ruido \sigma = 0.5 m)', 'punto'}; ...
+              {[0.85 0.05 0.05], 'obstáculo', 'coche'}; {[0.15 0.45 1], 'luces azules: AEB activado', 'punto'}];
+        av2_leyenda(fig, it);
     end
-    ax = axes('Parent', fig, 'Position', [0.05 0.36 0.9 0.58]); hold(ax,'on'); axis(ax,'equal');
-    xr = [min([cono_izq(:,1); cono_der(:,1)]) max([cono_izq(:,1); cono_der(:,1)])] + [-5 5];
-    yr = [min([cono_izq(:,2); cono_der(:,2)]) max([cono_izq(:,2); cono_der(:,2)])] + [-5 5];
-    axis(ax, [xr yr 0 4]);
-    if op.seguir, axis(ax,'off'); else, view(ax, -20, 55); grid(ax,'on'); xlabel(ax,'X [m]'); ylabel(ax,'Y [m]'); end
+    S.avi = av2_aviso(fig);
 
-    patch(ax, xr([1 2 2 1]), yr([1 1 2 2]), [0 0 0 0], [0.85 0.85 0.85], 'EdgeColor','none', 'HandleVisibility','off');
-    hI = scatter3(ax, cono_izq(:,1), cono_izq(:,2), 0.05*ones(size(cono_izq,1),1), 15, [0 0.3 0.9],  'filled');
-    hD = scatter3(ax, cono_der(:,1), cono_der(:,2), 0.05*ones(size(cono_der,1),1), 15, [0.95 0.8 0], 'filled');
-    cc = [centro; centro(1,:)];
-    hR = plot3(ax, cc(:,1), cc(:,2), 0.02*ones(size(cc,1),1), '--', 'Color', cRef, 'LineWidth', 1.2);
-
-    % Obstáculo (cubo de 1 m, solo visual)
-    [Xo, Yo, Zo] = ndgrid(obst.X + [-0.5 0.5], obst.Y + [-0.5 0.5], [0 1]);
-    F = [1 2 4 3; 5 6 8 7; 1 2 6 5; 3 4 8 7; 1 3 7 5; 2 4 8 6];
-    hO = patch(ax, 'Vertices', [Xo(:) Yo(:) Zo(:)], 'Faces', F, 'FaceColor', [0.9 0 0], 'FaceAlpha', 0.9);
-
-    % Coches: verdadero y estimado
-    [tfV, luzV] = crearCoche(ax, p, cV, 0.85);
-    [tfE, ~]    = crearCoche(ax, p, cE, 0.25);
-    trV = plot3(ax, NaN, NaN, NaN, '-',  'Color', cV, 'LineWidth', 1.4, 'HandleVisibility','off');
-    trE = plot3(ax, NaN, NaN, NaN, '--', 'Color', cE, 'LineWidth', 1.0, 'HandleVisibility','off');
-    hGps = plot3(ax, NaN, NaN, NaN, '.', 'Color', cG, 'MarkerSize', 14);
-
-    hV = plot3(ax, NaN,NaN,NaN, 's', 'MarkerFaceColor', cV, 'MarkerEdgeColor', cV, 'MarkerSize', 10);
-    hE = plot3(ax, NaN,NaN,NaN, 's', 'MarkerFaceColor', cE, 'MarkerEdgeColor', cE, 'MarkerSize', 10);
-    legend(ax, [hV hE hGps hO hR hI hD], {'verdadero (planta)', 'estimado (EKF)', 'fijos GPS', ...
-           'obstáculo', 'línea central', 'conos izq', 'conos der'}, 'Location','northeastoutside', 'AutoUpdate','off');
-
-    %% Gráficas en vivo
-    tEnd = hist.t(end);
-    ax2 = axes('Parent', fig, 'Position', [0.07 0.06 0.4 0.22]); hold(ax2,'on'); grid(ax2,'on');
-    eV = plot(ax2, NaN, NaN, 'Color', cE, 'LineWidth', 1.3);
-    xlim(ax2, [0 tEnd]);  ylim(ax2, [0 1.15*max([err 0.1])]);
-    xlabel(ax2, 't [s]');  ylabel(ax2, '|error| [m]');  title(ax2, 'Error de posición del EKF');
-
-    ax3 = axes('Parent', fig, 'Position', [0.57 0.06 0.36 0.22]); hold(ax3,'on'); grid(ax3,'on');
-    yyaxis(ax3,'left');  dV = plot(ax3, NaN, NaN, 'b-', 'LineWidth', 1.3);  ylabel(ax3, 'd_{obs} [m]');
-    ylim(ax3, [0 1.1*max(hist.d_obs)]);
-    yyaxis(ax3,'right'); vV = plot(ax3, NaN, NaN, 'r-', 'LineWidth', 1.1);  ylabel(ax3, 'v_x [m/s]');
-    ylim(ax3, [0 1.2*max([hist.vx 0.1])]);
-    if ~isempty(k_aeb), xline(ax3, hist.t(k_aeb), 'k--', 'AEB'); end
-    xlim(ax3, [0 tEnd]);  xlabel(ax3, 't [s]');  title(ax3, 'Distancia al obstáculo y velocidad');
-
-    %% Bucle
-    n = numel(hist.t);
-    idx = unique([1:op.paso:n, n]);
-    dt = hist.t(2) - hist.t(1);
-    while true
-    for k = idx
-        if ~isvalid(fig), return; end
-        set(tfV, 'Matrix', makehgtform('translate', [hist.X(k)  hist.Y(k)  0], 'zrotate', hist.psi(k)));
-        set(tfE, 'Matrix', makehgtform('translate', [hist.Xh(k) hist.Yh(k) 0], 'zrotate', hist.psih(k)));
-        set(trV, 'XData', hist.X(1:k),  'YData', hist.Y(1:k),  'ZData', 0.03*ones(1,k));
-        set(trE, 'XData', hist.Xh(1:k), 'YData', hist.Yh(1:k), 'ZData', 0.04*ones(1,k));
-        g = kG(kG <= k);  g = g(max(1, end-op.nGps+1):end);
-        set(hGps, 'XData', hist.gps_X(g), 'YData', hist.gps_Y(g), 'ZData', 0.1*ones(size(g)));
-        if hist.stop(k), set(luzV, 'FaceColor', [1 0 0]); else, set(luzV, 'FaceColor', [0.35 0 0]); end
-        set(eV, 'XData', hist.t(1:k), 'YData', err(1:k));
-        set(dV, 'XData', hist.t(1:k), 'YData', hist.d_obs(1:k));
-        set(vV, 'XData', hist.t(1:k), 'YData', hist.vx(1:k));
-        if op.seguir
-            X = hist.X(k); Y = hist.Y(k); psi = hist.psi(k);
-            camtarget(ax, [X Y 0.3]);
-            campos(ax, [X - 14*cos(psi), Y - 14*sin(psi), 7]);
-            camva(ax, 50);
-        end
-        if hist.stop(k), est = '  AEB ACTIVO'; else, est = ''; end
-        title(ax, sprintf('t = %.1f s   v = %.1f m/s   d_{obs} = %.1f m   err EKF = %.2f m%s', ...
-              hist.t(k), hist.vx(k), hist.d_obs(k), err(k), est));
-        drawnow;
-        if ~isempty(vid)
-            writeVideo(vid, getframe(fig));
-        elseif ~isempty(op.gif)
-            exportgraphics(fig, op.gif, 'Append', k ~= idx(1));
-        else
-            pause(op.paso*dt);
-        end
-    end
-    if ~isempty(vid)
-        close(vid);  fprintf('Vídeo guardado: %s\n', op.video);
-        if isvalid(fig), close(fig); end
-        return
-    end
-    if ~isempty(op.gif) || ~isvalid(fig), return; end
-    pause(1);
-    end
+    S.ax = ax;  S.op = op;  S.h = hist;  S.D = D;  S.car = car;  S.carE = carE;  S.E = E;  S.Eh = Eh;
+    S.hG = hG;  S.kG = kG;  S.k_aeb = k_aeb;  S.err = err;  S.ttc = ttc;  S.obst = obst;
+    S.cam = [];  S.kprev = 1;  S.escena.centro = mean(centro);  S.escena.radio = max(max(centro) - min(centro));
+    av2_reproducir(fig, hist.t, S, @dibujar, op);
 end
 
-function [tf, luz] = crearCoche(ax, p, color, alfa)
-% Caja del coche (solo visual) con luz de freno trasera.
-    ancho = 1.4; alto = 0.5;
-    xs = [-(p.lt + 0.3), p.ld + 0.3];  ys = [-ancho/2, ancho/2];  zs = [0, alto];
-    [Xc, Yc, Zc] = ndgrid(xs, ys, zs);
-    F = [1 2 4 3; 5 6 8 7; 1 2 6 5; 3 4 8 7; 1 3 7 5; 2 4 8 6];
-    tf = hgtransform('Parent', ax);
-    patch('Vertices', [Xc(:) Yc(:) Zc(:)], 'Faces', F, 'FaceColor', color, 'FaceAlpha', alfa, ...
-          'EdgeColor', color*0.6, 'Parent', tf);
-    line([p.ld+0.3, p.ld+1.0], [0 0], [alto alto], 'Color','k', 'LineWidth', 3, 'Parent', tf);
-    xb = -(p.lt + 0.31);
-    luz = patch('XData', xb*[1 1 1 1], 'YData', [-0.5 0.5 0.5 -0.5], 'ZData', [0.15 0.15 0.4 0.4], ...
-                'FaceColor', [0.35 0 0], 'EdgeColor', 'none', 'Parent', tf);
-    if alfa < 0.5, set(luz, 'Visible', 'off'); end
+%% ---------------------------------------------------------------------------------------------
+function S = dibujar(S, k, dtSim)
+    h = S.h;  D = S.D;  T = av2_tema();
+    ds = D.s(k) - D.s(S.kprev);  S.kprev = k;
+    aeb = h.stop(k);  fin = k == numel(h.t);
+    if fin && aeb, est = 'fin'; elseif aeb, est = 'emergencia'; else, est = 'conduciendo'; end
+    S.car = av2_moverCoche(S.car, h.X(k), h.Y(k), h.psi(k), D.delta(k), ds, aeb || D.freno(k) > 0.02, ...
+                           av2_colorAssi(est, h.t(k)));
+    if ~isempty(S.carE)
+        S.carE = av2_moverCoche(S.carE, h.Xh(k), h.Yh(k), h.psih(k), D.delta(k), ds, false, []);
+    end
+    av2_actEstela(S.E, k);  av2_actEstela(S.Eh, k);
+    g = S.kG(S.kG <= k);  g = g(max(1, end - S.op.nGps + 1):end);
+    set(S.hG, 'XData', h.gps_X(g), 'YData', h.gps_Y(g), 'ZData', 0.05*ones(size(g)));
+    av2_actConduccion(S.dri, h.vx(k)*3.6, D.acel(k), max(D.freno(k), double(aeb)), D.delta(k));
+    w = 1:max(1, round(0.05/(h.t(2)-h.t(1)))):k;
+    av2_actMinimapa(S.map, 1, h.X(k), h.Y(k), h.psi(k), h.X(w), h.Y(w));
+    av2_actMinimapa(S.map, 2, h.Xh(k), h.Yh(k), h.psih(k));
+    av2_actSerie(S.s1, k);  av2_actSerie(S.s2, k);
+    if isfinite(S.ttc(k)), tt = sprintf('%.1f s', S.ttc(k)); else, tt = '\infty'; end
+    av2_actCabecera(S.cab, h.t(k), sprintf(['\\color[rgb]{%.2f %.2f %.2f}\\bullet real  ' ...
+        '\\color[rgb]{%.2f %.2f %.2f}\\bullet EKF  \\color[rgb]{%.2f %.2f %.2f}error %.2f m · obstáculo a %.1f m · TTC %s'], ...
+        T.coche1, T.ekf, T.texto, S.err(k), h.d_obs(k), tt));
+    if aeb && fin
+        av2_actAviso(S.avi, sprintf('PARADO a %.1f m del obstáculo', h.d_obs(k)), [0.05 0.45 0.15]);
+    elseif aeb
+        av2_actAviso(S.avi, '¡AEB! FRENADA DE EMERGENCIA', [0.75 0.05 0.05]);
+    else
+        av2_actAviso(S.avi, '');
+    end
+    S.cam = av2_camara(S.ax, S.op.camara, h.X(k), h.Y(k), h.psi(k), S.cam, dtSim, S.escena);
+end
+
+function barrera(ax, X, Y, rumbo)
+% Barrera roja y blanca de 1.6 m x 0.5 m x 0.9 m, perpendicular a la pista (solo visual).
+    n = 6;  ys = linspace(-0.8, 0.8, n+1);  V = [];  F = [];  C = [];
+    for i = 1:n
+        [Xc, Yc, Zc] = ndgrid([-0.25 0.25], ys([i i+1]), [0 0.9]);
+        b = size(V,1);
+        V = [V; Xc(:) Yc(:) Zc(:)]; %#ok<AGROW>
+        F = [F; [1 2 4 3; 5 6 8 7; 1 2 6 5; 3 4 8 7; 1 3 7 5; 2 4 8 6] + b]; %#ok<AGROW>
+        if mod(i,2), c = [0.85 0.05 0.05]; else, c = [0.97 0.97 0.97]; end
+        C = [C; repmat(c, 6, 1)]; %#ok<AGROW>
+    end
+    c = cos(rumbo);  s = sin(rumbo);
+    Vg = [X + c*V(:,1) - s*V(:,2), Y + s*V(:,1) + c*V(:,2), V(:,3)];
+    patch('Parent', ax, 'Vertices', Vg, 'Faces', F, 'FaceVertexCData', C, 'FaceColor', 'flat', ...
+          'EdgeColor', 'none', 'FaceLighting', 'flat', 'HandleVisibility', 'off');
+end
+
+function v = campoO(s, f, def)
+    if isfield(s, f), v = s.(f); else, v = def; end
 end

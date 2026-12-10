@@ -1,0 +1,6 @@
+
+| Amplitud de delta | a_y máx | Error en r |
+|---|---|---|
+| 0.02 rad | 0.08 g | 0.3 % |
+| 0.45 rad | 1.42 g | 37.1 % |
+Figura guardada en ../docs/figuras/validacion_modelo.png

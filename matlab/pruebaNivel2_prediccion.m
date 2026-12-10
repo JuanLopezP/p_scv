@@ -1,8 +1,7 @@
-% PRUEBANIVEL2_PREDICCION  Comprueba matricesPrediccion:
-%  (a) la predicción condensada X = Phi x0 + Gam U + Lam W coincide con
-%      aplicar el modelo paso a paso (debe dar ~1e-12: es la MISMA cuenta);
-%  (b) cuánto se parece esa predicción a la planta pasoDinamico en lazo
-%      abierto (aquí sí hay diferencia: el modelo es lineal y vx constante).
+% PRUEBANIVEL2_PREDICCION  Compruebo matricesPrediccion.
+% (a) La predicción de golpe tiene que dar lo mismo que paso a paso (~1e-12).
+% (b) Comparo la predicción con pasoDinamico en lazo abierto. Aquí sí hay
+% diferencia porque el modelo es lineal y con vx constante.
 
 parametrosMPC;
 Ts = 0.05;  N = 20;  v = 8;
@@ -35,5 +34,5 @@ for amp = [0.02 0.1]
     fprintf('(b) amp %.2f rad: e_y final  modelo %.3f m | planta %.3f m | max|dif| %.3f m\n', ...
         amp, X(end-3), ey(end), max(abs(X(1:4:end) - ey)));
 end
-% Nota: en (b) la planta pierde vx (no se aplica Fx) y el modelo la supone
-% constante. Esa diferencia es una hipótesis del modelo interno, no un error.
+% En (b) la planta pierde vx (Fx = 0) y el modelo la supone constante.
+% Esa diferencia es una hipótesis del modelo, no un error.

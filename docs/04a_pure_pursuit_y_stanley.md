@@ -127,8 +127,6 @@ Datos de MATLAB, Stanley con $k$ = 5 y $k_s$ = 1.
 | 9 m/s | 0,10 / 0,63 | 0,03 / 0,30 | 23,4 / 23,5 |
 | 10 m/s | 0,10 / 0,61 | 0,06 / 1,05 | 21,1 / 21,3 |
 
-![PP frente a Stanley](figuras/pp_vs_stanley.png)
-
 **Resultado:**
 - **Stanley es mucho más preciso mientras el neumático no satura.** Hasta 9 m/s tiene unas 3 veces menos error medio y un pico entre 2 y 5 veces menor.
 - **A 10 m/s se da la vuelta.** El pico de Stanley (1,05 m) supera al del PP (0,61 m). El PP no persigue el error lateral directamente, así que cuando el neumático satura no se pone a pedir más volante.
@@ -139,7 +137,7 @@ Datos de MATLAB, Stanley con $k$ = 5 y $k_s$ = 1.
 
 - **Velocidad de giro del volante:** el volante de Stanley vibra. Si mido el cambio de δ entre pasos de 2 ms, llega a unos 33 rad/s (el PP a 12–15 rad/s), velocidades impensables para una dirección real. Pero si lo mido en ventanas de 50 ms baja a 1–2 rad/s. Esto quiere decir que el volante va y viene muy rápido con saltos muy pequeños, que en 50 ms se compensan. La causa es que $\psi_{ref}$ da saltos al pasar de un segmento de la pista al siguiente. La planta no limita la velocidad de giro del volante, así que en la simulación no pasa nada, pero en un coche real sería un problema grave.
 - **Sin ruido ni retardos** en los sensores. Stanley usa $e_\psi$ directamente, así que el ruido en $\psi$ le afectaría.
-- **Una sola pista y velocidad constante.** No lo he probado con un perfil de velocidad.
+- **Una sola pista y velocidad constante.** El perfil de velocidad lo pruebo después, en [04d](04d_perfil_velocidad.md).
 - **El error se mide en el CG** para los dos, aunque Stanley controla el eje delantero. Es justo para comparar, pero no es lo que Stanley intenta minimizar.
 
 
@@ -151,7 +149,7 @@ Datos de MATLAB, Stanley con $k$ = 5 y $k_s$ = 1.
 - Ninguno de los dos sabe que el neumático deriva ni ve la curva que viene. Por eso el siguiente paso es un controlador con modelo del coche, el LQR (04b).
 
 **Posibles mejoras a implementar:**
-- Incluir un perfil de velocidad que reduzca v_x antes de la horquilla (a_y ≤ μ·g con margen). Esto es control longitudinal.
+- Incluir un perfil de velocidad que reduzca v_x antes de la horquilla (a_y ≤ μ·g con margen). Esto es control longitudinal. Hecho en [04d](04d_perfil_velocidad.md).
 - Limitar la velocidad de giro de δ en Stanley.
 
 ## Referencias

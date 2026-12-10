@@ -1,5 +1,5 @@
-% SENSORESLQR_PESOS  Complemento del paso 3: LQR con EKF a 8 m/s y pesos más suaves.
-% Con el estado estimado, la K de Bryson satura el volante; aquí se ve cuánto hay que suavizarla.
+% SENSORESLQR_PESOS  LQR con EKF a 8 m/s y pesos más suaves.
+% Con el estado estimado la K de Bryson satura el volante. Aquí veo cuánto hay que suavizarla.
 parametrosLQR;
 p.gps_sigma = 0.5;  p.acc_sigma = 0.2;  p.gyro_sigma = 0.01; p.gps_cada = 25; p.gps_corte = []; p.gyro_bias = 0;
 p.Q = diag([0.02, 0.02, 0.005, 0.10].^2); p.R = diag([p.gps_sigma, p.gps_sigma].^2);

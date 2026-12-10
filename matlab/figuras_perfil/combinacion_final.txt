@@ -1,0 +1,11 @@
+parametrosMPC; p.elegir_modelo = 4; p.v_set = 7;
+[centro] = generarPista(3.0); dir0 = atan2(centro(2,2)-centro(1,2), centro(2,1)-centro(1,1));
+z0 = [centro(1,1); centro(1,2); dir0; 3.5; 0; 0];
+for af = [12 14]
+  p.perfil = struct('eta',0.85,'v_max',25,'a_fren',af,'t_ant',0.4);
+  h = simularE3_perfil(z0, p, centro, p.dt);
+  fprintf('v_max 25, a_fren %d: t vuelta %.2f s | e_y máx %.3f m | a_y máx %.2f g\n', af, h.t(end), max(abs(h.ect)), max(abs(h.ay))/p.g);
+end
+v_max 25, a_fren 12: t vuelta 12.51 s | e_y máx 0.022 m | a_y máx 1.27 g
+v_max 25, a_fren 14: t vuelta 12.46 s | e_y máx 0.022 m | a_y máx 1.27 g
+diary off

@@ -1,42 +1,22 @@
 function [Ad, Bd, Ed, A, B, E] = modeloErrores(vx, p, Ts)
-% MODELOERRORES  Modelo interno del controlador: bicicleta LINEAL escrita en
-% errores respecto a la trayectoria, en continuo y discretizado.
-%
+% MODELOERRORES  Modelo interno del LQR y del MPC: bicicleta lineal en errores.
 %   [Ad, Bd, Ed, A, B, E] = modeloErrores(vx, p, Ts)
-%
-%   Estado    x = [e_y; de_y; e_psi; de_psi]
-%               e_y    : error lateral del CG (>0 si el coche está a la IZQUIERDA
-%                        de la trayectoria, misma convención que errorLateral)
-%               e_psi  : error de rumbo = psi - psi_ref
-%               de_y, de_psi : sus derivadas
-%   Entrada   u = delta (ángulo de la dirección, rad, >0 gira a la izquierda)
-%   Perturb.  w = dpsi_ref = vx*kappa (giro que "pide" la pista, rad/s)
-%
-%   Continuo:  dx/dt   = A x + B delta + E dpsi_ref
-%   Discreto:  x(k+1)  = Ad x(k) + Bd delta(k) + Ed dpsi_ref(k)   (periodo Ts)
-%
-% DE DÓNDE SALE (apuntes §3.3; Tema 2.2 diap. 28; Rajamani 2012, §2.5):
-%  1) Bicicleta lineal en [vy, r] = la MISMA física que pasoDinamico pero con
-%     neumático lineal sin saturar y vx constante:
-%        m (dvy + vx r) = Fyd + Fyt ,   Iz dr = ld Fyd - lt Fyt
-%        Fyd = Cad (delta - (vy + ld r)/vx) ,  Fyt = Cat (-(vy - lt r)/vx)
-%  2) Cambio de variables a errores (ángulos pequeños):
-%        de_y   = vy + vx e_psi      ->  vy = de_y - vx e_psi
-%        de_psi = r - dpsi_ref       ->  r  = de_psi + dpsi_ref
-%     Al sustituir en (1) aparecen A, B y E (la E recoge el término dpsi_ref).
-%
-% QUÉ NO ESTÁ EN ESTE MODELO (y sí en pasoDinamico): saturación mu*Fz de los
-% neumáticos, vx variable, resistencias longitudinales. Por eso es un modelo
-% "interno" del controlador, no la planta. Fuera de la zona lineal miente.
+%   x = [e_y; de_y; e_psi; de_psi]   u = delta   w = vx*kappa (giro que pide la pista)
+%   Continuo:  dx/dt = A x + B delta + E w
+%   Discreto:  x(k+1) = Ad x(k) + Bd delta(k) + Ed w(k)
+% Sale de la misma bicicleta de pasoDinamico, pero con neumático lineal sin
+% saturar y vx constante, escrita en errores respecto a la pista.
+% No tiene la saturación del neumático ni vx variable. Por eso es el modelo
+% del controlador, no la planta, y fuera de la zona lineal se equivoca.
 
     if nargin < 3, Ts = p.dt; end
-    vx = max(vx, 1.0);              % igual que vx_c de pasoDinamico: evita 1/0
+    vx = max(vx, 1.0);              % igual que vx_c de pasoDinamico, evita dividir por 0
 
     m  = p.m;   Iz = p.Iz;
     ld = p.ld;  lt = p.lt;
     Cd = p.Cad; Ct = p.Cat;         % rigidez de deriva POR EJE (N/rad)
 
-    % ---- Matrices en continuo (filas 2 y 4 = las de la diap. 28 del Tema 2.2)
+    % ---- Matrices en continuo (filas 2 y 4 como en el Tema 2.2, diap. 28)
     a22 = -(Cd + Ct)/(m*vx);
     a23 =  (Cd + Ct)/m;
     a24 = (-Cd*ld + Ct*lt)/(m*vx);
@@ -53,12 +33,9 @@ function [Ad, Bd, Ed, A, B, E] = modeloErrores(vx, p, Ts)
 
     E = [0; (-Cd*ld + Ct*lt)/(m*vx) - vx; 0; -(Cd*ld^2 + Ct*lt^2)/(Iz*vx)];
 
-    % ---- Discretización exacta con retención de orden cero (ZOH)
-    % Se supone delta y dpsi_ref constantes durante Ts (así actúa un
-    % controlador digital). Truco de la matriz aumentada:
-    %   expm([A Bt; 0 0]*Ts) = [Ad Bdt; 0 I]
-    % Con Ts = 0,002 s da prácticamente lo mismo que Euler (Ad = I + A Ts,
-    % Bd = B Ts), pero sigue siendo correcto si el MPC usa Ts = 0,02–0,05 s.
+    % ---- Discretización exacta (ZOH): delta y w constantes durante Ts
+    % expm([A Bt; 0 0]*Ts) = [Ad Bdt; 0 I]
+    % Con Ts = 2 ms da casi lo mismo que Euler, pero vale también con Ts = 50 ms (MPC).
     n  = 4;
     Bt = [B E];
     M  = expm([A Bt; zeros(2, n+2)] * Ts);

@@ -1,11 +1,10 @@
 function [delta, mem] = controlLateralLQR_N0(est, path, p, mem)
-% NIVEL 0 - LQR mínimo.
-%   - Modelo de bicicleta en errores (apuntes §3.3) a v_x = v_set, Euler.
-%   - K constante con dlqr (Control System Toolbox).
-%   - Errores medidos con errorLateral (rumbo del segmento más cercano).
-%   - de_psi = r  (supone kappa = 0: pista recta).  Sin prealimentación.
-% Fallo que deja: psi_ref escalonado -> delta en "peine" (~165 rad/s) y
-% desvío en curva.
+% NIVEL 0. LQR mínimo.
+% - Modelo en errores a vx = v_set, discretizado con Euler. K fija con dlqr.
+% - Errores con errorLateral (rumbo del segmento más cercano) y de_psi = r.
+% - Sin prealimentación.
+% Problema que deja: el rumbo de referencia va a saltos y el volante hace un
+% "peine" (~165 rad/s). Además se desvía en las curvas.
     if ~isfield(mem,'K')
         mem.K = gananciaLQR_Euler(p);
     end

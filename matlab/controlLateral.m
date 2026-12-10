@@ -1,5 +1,5 @@
 function [delta, mem] = controlLateral(est, path, p, mem)
-% Selector del controlador lateral. Caso 3: LQR por niveles (p.lqr.nivel).
+% Selector del control lateral: 1 PP, 2 Stanley, 3 LQR (por niveles), 4 MPC.
     if p.elegir_modelo == 1
         [delta, mem] = controlLateralPP(est, path, p, mem);
     elseif p.elegir_modelo == 2

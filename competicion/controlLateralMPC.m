@@ -1,31 +1,15 @@
 function [delta, mem] = controlLateralMPC(est, path, p, mem)
-% CONTROLLATERALMPC  Control lateral predictivo (MPC lineal) con previsión de
-% la curvatura y restricciones de volante. Misma interfaz que PP, Stanley y
-% LQR: se llama desde el selector controlLateral (p.elegir_modelo = 4).
-%
+% CONTROLLATERALMPC  Control lateral predictivo (MPC lineal).
 %   [delta, mem] = controlLateralMPC(est, path, p, mem)
-%
-% CICLO DEL MPC (Tema 3.3, diap. 13), cada Ts_mpc (no cada dt de la planta):
-%   1) Medir:     x0 = [e_y, de_y, e_psi, de_psi]      (erroresSeguimiento)
-%   2) Predecir:  X = Phi x0 + Gam U + Lam W            (modeloErrores + matricesPrediccion)
-%                 con W = vx*kappa futuras              (previewCurvatura)
-%   3) Optimizar: QP con coste cuadrático y |delta|, |d delta| acotados
-%                                                        (construirQP_MPC + resolverQP)
-%   4) Aplicar SOLO delta_0, mantenerlo hasta la siguiente llamada (ZOH) y
-%      repetir con la medida nueva (horizonte deslizante).
-%
-% Entre dos llamadas (Ts_mpc / dt pasos de planta) se devuelve el mismo
-% delta: así actúa un controlador digital y es la hipótesis ZOH con la que se
-% discretiza el modelo interno.
-%
-% Parámetros (todos opcionales, en p.mpc; ver opcionesMPC al final):
-%   Ts, N, Q, R, S, ddmax, restricciones, usar_preview, usar_agarre, aymax,
-%   rho, solver, nSuav, dv
-%
-% Telemetría en mem.mpc: x, U (plan completo), t_calc (s por llamada),
-% metodo y ok del solver, n_fallos.
+% Cada Ts (no cada dt de la planta) hago el ciclo del MPC:
+%   1) Medir los errores x0 (erroresSeguimiento).
+%   2) Predecir con el modelo en errores y la curvatura que viene (previewCurvatura).
+%   3) Resolver el QP con los límites de volante (construirQP_MPC + resolverQP).
+%   4) Aplicar solo el primer volante y mantenerlo hasta la siguiente llamada.
+% Ajustes opcionales en p.mpc (ver opcionesMPC al final).
+% Guardo en mem.mpc el plan, el tiempo de cálculo y los fallos del solver.
 
-    % ---- 0) Inicialización (una vez)
+    % ---- 0) Inicialización (solo la primera vez)
     if ~isfield(mem, 'mpc')
         o = opcionesMPC(p);
         mem.mpc.o      = o;
@@ -45,7 +29,7 @@ function [delta, mem] = controlLateralMPC(est, path, p, mem)
         % ---- 1) Medir
         x0 = erroresSeguimiento(est, mem.mpc.pista);
 
-        % ---- 2) Modelo interno y predicción (se rehace si vx cambia > dv)
+        % ---- 2) Modelo y predicción (lo rehago si vx cambia más de dv)
         if abs(vx - mem.mpc.v_mod) > o.dv
             [Ad, Bd, Ed, A, B, E] = modeloErrores(vx, p, o.Ts);
             [~, P] = calcularLQR(Ad, Bd, o.Q, o.R);     % coste terminal (LQR)
@@ -55,7 +39,7 @@ function [delta, mem] = controlLateralMPC(est, path, p, mem)
             mem.mpc.P = P;  mem.mpc.xs = xs;  mem.mpc.us = us;
             mem.mpc.v_mod = vx;
         end
-        % Curvatura futura kappa_0..kappa_N (se usa la vx real)
+        % Curvatura que viene, kappa_0..kappa_N
         [kap, ~, mem.mpc.pista] = previewCurvatura(mem.mpc.pista, est.X, est.Y, vx, o.Ts, o.N);
         if ~o.usar_preview, kap(:) = kap(1); end   % ensayo: MPC "ciego" a la curva que viene
 
@@ -73,7 +57,7 @@ function [delta, mem] = controlLateralMPC(est, path, p, mem)
         solver = o.solver;  if ~o.restricciones, solver = 'sin_restricciones'; end
         [z, inf_qp] = resolverQP(H, f, Ain, bin, solver);
 
-        % ---- 4) Aplicar solo el primero (y saturar por seguridad)
+        % ---- 4) Aplico solo el primero (y saturo por seguridad)
         mem.mpc.delta = max(min(z(1), p.delta_max), -p.delta_max);
 
         % Telemetría
@@ -86,14 +70,14 @@ function [delta, mem] = controlLateralMPC(est, path, p, mem)
 end
 
 function o = opcionesMPC(p)
-% Valores por defecto. Cualquiera se sustituye con p.mpc.<campo>.
+% Valores por defecto. Cualquiera se cambia con p.mpc.<campo>.
     o.Ts  = 0.05;          % periodo del MPC [s] (25 pasos de planta con dt = 2 ms)
     o.N   = 20;            % horizonte: N*Ts = 1 s  (10 m a 10 m/s)
-    % Pesos: los MISMOS que el LQR (Bryson), para comparar en igualdad
+    % Pesos: los mismos que el LQR (Bryson), para comparar en igualdad
     o.Q   = diag([1/0.10^2, 1/1.0^2, 1/0.10^2, 1/1.0^2]);
     o.R   = 1/p.delta_max^2;
     o.S   = 1/(0.05)^2;    % suavidad: penaliza cambios de 0,05 rad entre llamadas
-    o.ddmax = 3.0;         % velocidad máx. de giro de la dirección [rad/s] (HIPÓTESIS)
+    o.ddmax = 3.0;         % velocidad máx. de giro de la dirección [rad/s] (hipótesis)
     o.restricciones = true;
     o.usar_preview  = true;            % false = supone kappa constante en el horizonte
     o.usar_agarre   = false;           % Nivel 5 (opcional)

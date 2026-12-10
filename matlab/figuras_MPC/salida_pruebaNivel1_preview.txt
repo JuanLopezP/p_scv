@@ -1,0 +1,2 @@
+Antes de la curva más cerrada     s0 = 102.49 m  ve 10.0 m  max|err| = 0.0e+00 1/m  kappa max = 0.199 1/m (R = 5.0 m)
+Cruzando la meta                  s0 = 209.07 m  ve 10.0 m  max|err| = 0.0e+00 1/m  kappa max = 0.029 1/m (R = 34.5 m)

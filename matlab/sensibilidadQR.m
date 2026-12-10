@@ -1,12 +1,6 @@
-% SENSIBILIDADQR  Paso 1 del cierre: ¿qué pasa al tocar Q y R del LQR final?
-% Ensayo E3 a 8 m/s (y 7 m/s), LQR final (nivel 4). Solo cambia p.lqr.Q y
-% p.lqr.R antes de cada vuelta: controladores y simulador sin tocar.
-%   Barrido A: R x {0.01, 0.1, 1, 10, 100}   (volante más barato <-> más caro)
-%   Barrido B: peso de e_y x {0.1, 1, 10}     (importancia del error lateral)
-%   Caso C   : sin peso en e_psi (q3 = 0)
-% Salidas: figuras_QR/QR1_metricas.png, QR2_ey_8ms.png, QR3_delta_8ms.png,
-%          figuras_QR/tabla_QR.md
-% Ref.: Murray §2.5 y Fig. 2.4 (efecto de Q/R); Franklin §9.6.1 (Bryson).
+% SENSIBILIDADQR  Qué pasa al tocar Q y R del LQR final (E3 a 7 y 8 m/s).
+% A: R x 0,01 a 100.  B: peso de e_y x 0,1 a 10.  C: sin peso en e_psi.
+% Guarda en figuras_QR/ QR1, QR2, QR3 y tabla_QR.md.
 
 if ~exist('p','var') || ~isfield(p,'Cad'), parametrosLQR; end
 carpeta = 'figuras_QR';  if ~exist(carpeta,'dir'), mkdir(carpeta); end

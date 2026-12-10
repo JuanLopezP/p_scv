@@ -14,7 +14,7 @@ Cada alternativa tiene una nota del 1 al 5 por criterio, multiplicada por su pes
 | **Total (de 105)** | **97** ✅ | 74 | 56 |
 
 - **Control lateral:** mejora E3 y E5 sin tocar la planta y permite pasar de PP y Stanley a LQR y MPC. No tiene un 5 en impacto porque no crea agarre (§2).
-- **Perfil de velocidad:** también mejora E3 sin tocar la planta, pero aporta poca teoría de control nueva. Queda como siguiente paso ([`05`](05_validacion_resultados.md)).
+- **Perfil de velocidad:** también mejora E3 sin tocar la planta, pero aporta poca teoría de control nueva. Documentado en [`04d`](04d_perfil_velocidad.md).
 - **Tracción / TCS:** en E1 el motor (2500 N) limita antes que el agarre (≈ 3300 N), así que un TCS casi no actuaría. 
 
 ## 2. Por qué control lateral

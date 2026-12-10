@@ -1,0 +1,4 @@
+PP            | e máx 0.248 m | e medio 0.133 | sat  0.0 % | rms dd   5.0 | parada a 14.8 m del obstáculo
+Stanley       | e máx 0.268 m | e medio 0.130 | sat  8.3 % | rms dd  11.7 | parada a 14.8 m del obstáculo
+LQR R normal  | e máx 0.367 m | e medio 0.224 | sat 70.3 % | rms dd  20.7 | parada a 14.8 m del obstáculo
+LQR R x1000   | e máx 0.163 m | e medio 0.096 | sat  0.0 % | rms dd   2.8 | parada a 14.9 m del obstáculo

@@ -1,159 +1,157 @@
-function animarE2(hist, geom, p, paso, seguir, gif, histCin)
-% ANIMARE2  Animación "3D" del skidpad a partir de la salida de simularE2.
-%   animarE2(histDin, geom, p)                          -> vista fija, 1 de cada 20 muestras
-%   animarE2(histDin, geom, p, paso, seguir)            -> seguir = true para cámara de persecución
-%   animarE2(histDin, geom, p, paso, seguir, gif)       -> gif = 'skidpad.gif' guarda un GIF (R2022a+), '' no
-%   animarE2(histDin, geom, p, paso, seguir, '', histCin) -> añade el coche cinemático para comparar
+function animarE2(hist, geom, p, varargin)
+% ANIMARE2  Animación del skidpad (E2) a partir de simularE2.
+%   animarE2(histDin, geom, p)                   -> mismas entradas obligatorias que animarE2
+%   Opciones ('nombre', valor):
+%     'histCin', histCin        añade el coche del modelo cinemático (azul, translúcido)
+%     'camara', 'general'       'general' | 'tv' | 'persecucion' | 'cenital'
+%     'video', 'e2.mp4'  'fps', 30  'velocidad', 1  'foto', t  'fotoArchivo', 'x.png'
+%     'resolucion', [1280 720]  'titulo'  'subtitulo'  'bucle'
 %
-%   Rojo = modelo dinámico (hist), azul = modelo cinemático (histCin, opcional).
-%   Verde discontinuo = trayectoria ideal (círculo de radio geom.R, línea central del carril).
-%   Tramos de traza más gruesos = fuera del carril.
-%   Flechas sobre el coche dinámico: fuerza lateral por eje (verde = delantero, magenta = trasero),
-%   recalculada como en pasoDinamico (lineal + saturación mu*Fz); punteada = eje saturado.
-%   Abajo: radio respecto al centro vs carril, y a_y = v_x*r frente a la que pide el círculo
-%   ideal (v_x^2/R) y al límite mu_d*g. v_x*r solo es a_y exacta en régimen estacionario.
-%
-%   Desde un .mlx el Live Editor captura la figura; si no se mueve, lanza la llamada desde la
-%   Command Window. Se repite en bucle hasta cerrar la ventana (o Ctrl+C).
-%   Ojo: la planta es plana (sin balanceo/cabeceo); esto es 2D con perspectiva.
-%   Las medidas de la caja son solo visuales, no parámetros de la planta.
+%   Rojo = modelo dinámico (hist), azul = cinemático (histCin). Línea blanca discontinua en el
+%   suelo = círculo ideal de radio geom.R. Conos azules en R_in y amarillos en R_out (16 y 13
+%   por círculo como en el reglamento FS; su número es solo visual).
+%   Panel "AGARRE POR EJE": |F_y|/(mu F_z) de cada eje, recalculado como en pasoDinamico
+%   (neumático lineal + saturación). 100 % = eje saturado. Si satura antes el delantero, el coche
+%   subvira y abre el radio: es lo que explica que el dinámico no siga el círculo de Ackermann.
+%   a_y = v_x r es exacta solo en régimen estacionario (aquí lo es casi todo el tiempo).
+%   Ojo: la planta es plana (sin balanceo ni transferencia de carga).
+%   'leyenda', false quita el panel de leyenda (qué es cada color).
+%   'hud', false oculta todos los paneles (imagen limpia, p. ej. para la portada).
+%   Acepta también las llamadas de la versión anterior ('seguir', 'paso', argumentos
+%   posicionales): ver animacion/av2_legado.m.
+%   Solo MATLAB base (sin toolboxes).
 
-    if nargin < 4 || isempty(paso),   paso = 20;      end
-    if nargin < 5 || isempty(seguir), seguir = false; end
-    if nargin < 6, gif = ''; end
-    if nargin < 7, histCin = []; end
-    hayCin = ~isempty(histCin);
+    op = struct('histCin', [], 'camara', 'general', 'video', '', 'fps', 30, 'resolucion', [1280 720], ...
+                'velocidad', 1, 'foto', [], 'fotoArchivo', 'E2_foto.png', 'titulo', 'E2 · SKIDPAD', ...
+                'subtitulo', '', 'bucle', false, 'hud', true, 'leyenda', true, 'cerrarAlGrabar', true, 'oculta', false);
+    addpath(fullfile(fileparts(mfilename('fullpath')), 'animacion'));   % funciones av2_*
+    op = av2_opciones(op, av2_legado(varargin, {'paso','seguir','gif','histCin'}));
+    T = av2_tema();
+    hayCin = ~isempty(op.histCin);
+    L = p.ld + p.lt;
+    if isempty(op.subtitulo)
+        op.subtitulo = sprintf('R = %.2f m · \\delta Ackermann = %.1f° · v = %.1f m/s', ...
+                               geom.R, atan(L/geom.R)*180/pi, mean(hist.vx));
+    end
 
-    cDin = [0.85 0.1 0.1];  cCin = [0.1 0.35 0.9];  cIdeal = [0 0.55 0];
+    %% Datos
+    H = {hist};  if hayCin, H{2} = op.histCin; end
+    nC = numel(H);  col = [T.coche1; T.coche2];
+    for i = 1:nC
+        Dd{i} = av2_telemetria(H{i}, p); %#ok<AGROW>
+        Dd{i}.rad = hypot(H{i}.X, H{i}.Y);
+    end
+    Fzd = p.m*p.g*p.lt/L;  Fzt = p.m*p.g*p.ld/L;
+    usoD = min(abs(p.Cad*hist.af)/(p.mu_d*Fzd), 1);
+    usoT = min(abs(p.Cat*hist.ar)/(p.mu_t*Fzt), 1);
+    tt = hist.t;  if hayCin && op.histCin.t(end) > tt(end), tt = op.histCin.t; end
 
     %% Escena
-    fig = figure('Color','w','Name','Skidpad 3D','WindowStyle','normal','Visible','on');
-    ax = axes('Parent', fig, 'Position', [0.05 0.36 0.9 0.58]); hold(ax,'on'); grid(ax,'on'); axis(ax,'equal');
-    xlabel(ax,'X [m]'); ylabel(ax,'Y [m]'); zlabel(ax,'Z [m]');
-    Rm = geom.R_out + 3;
-    axis(ax, [-Rm Rm -Rm Rm 0 4]);
-    view(ax, -30, 35);
-    if seguir, axis(ax,'off'); end
-
-    patch(ax, [-Rm Rm Rm -Rm], [-Rm -Rm Rm Rm], [0 0 0 0], [0.85 0.85 0.85], 'EdgeColor','none', ...
-          'HandleVisibility','off');
-    th = linspace(0, 2*pi, 48);
-    hIn  = scatter3(ax, geom.R_in*cos(th),  geom.R_in*sin(th),  0.05*ones(size(th)), 30, [0 0.3 0.9],  'filled');
-    hOut = scatter3(ax, geom.R_out*cos(th), geom.R_out*sin(th), 0.05*ones(size(th)), 30, [0.95 0.8 0], 'filled');
-    thc = linspace(0, 2*pi, 200);
-    hId = plot3(ax, geom.R*cos(thc), geom.R*sin(thc), 0.02*ones(size(thc)), '--', 'Color', cIdeal, 'LineWidth', 1.5);
-
-    % Datos por modelo
-    D = prepararModelo(ax, hist, geom, p, cDin);
-    if hayCin, C = prepararModelo(ax, histCin, geom, p, cCin); end
-
-    % Flechas de fuerza lateral (solo en el dinámico: el cinemático no tiene neumáticos)
-    alto = 0.5;  esc = 1/300;  zf = alto + 0.05;
-    fd = line([p.ld p.ld],  [0 0], [zf zf], 'Color',[0 0.6 0],   'LineWidth', 4, 'Parent', D.tf);
-    ft = line([-p.lt -p.lt], [0 0], [zf zf], 'Color',[0.8 0 0.8], 'LineWidth', 4, 'Parent', D.tf);
-    L   = p.ld + p.lt;
-    Fzd = p.m*p.g*p.lt/L;   Fzt = p.m*p.g*p.ld/L;
-
-    % Leyenda (cajas falsas para que salgan con su color)
-    hD = plot3(ax, NaN, NaN, NaN, 's', 'MarkerFaceColor', cDin, 'MarkerEdgeColor', cDin, 'MarkerSize', 10);
-    hL = [hD, hId, hIn, hOut];  nom = {'dinámico', 'trayectoria ideal', 'conos interiores', 'conos exteriores'};
+    [fig, ax] = av2_escena('E2 · Skidpad v2', op.resolucion, op);
+    Rm = geom.R_out + 25;
+    av2_cesped(ax, [-Rm Rm], [-Rm Rm], 6);
+    th = linspace(0, 2*pi, 121)';  th(end) = [];
+    c = [cos(th) sin(th)];
+    av2_cinta(ax, (geom.R_out + 1.2)*c, max(geom.R_in - 1.2, 0.5)*c, 0, T.asfalto, true);
+    % círculo ideal discontinuo
+    for j = 1:2:numel(th)-1
+        a = th(j:j+1);
+        av2_cinta(ax, (geom.R+0.05)*[cos(a) sin(a)], (geom.R-0.05)*[cos(a) sin(a)], 0.004, [0.92 0.92 0.92]);
+    end
+    ai = linspace(0, 2*pi, 17)';  ai(end) = [];  ao = linspace(0, 2*pi, 14)';  ao(end) = [];
+    av2_conos(ax, geom.R_in*[cos(ai) sin(ai)], T.azul, 'peq');
+    av2_conos(ax, geom.R_out*[cos(ao + 0.12) sin(ao + 0.12)], T.amarillo, 'peq');
+    av2_lineaMeta(ax, [0 -geom.R_out], [0 -geom.R_in], 0.5, 6);
+    set(ax, 'XLim', [-Rm Rm], 'YLim', [-Rm Rm], 'ZLim', [-1 40]);
+    E{1} = av2_estela(ax, hist.X, hist.Y, [], [], T.coche1, 0.25);
+    car{1} = av2_coche(ax, p, T.coche1);
     if hayCin
-        hC = plot3(ax, NaN, NaN, NaN, 's', 'MarkerFaceColor', cCin, 'MarkerEdgeColor', cCin, 'MarkerSize', 10);
-        hL = [hD, hC, hL(2:end)];  nom = [nom(1), {'cinemático'}, nom(2:end)];
-    end
-    legend(ax, hL, nom, 'Location', 'northeastoutside', 'AutoUpdate', 'off');
-
-    %% Gráficas en vivo
-    tEnd = hist.t(end);  if hayCin, tEnd = max(tEnd, histCin.t(end)); end
-    % (1) Radio respecto al centro frente al carril
-    ax2 = axes('Parent', fig, 'Position', [0.07 0.06 0.4 0.22]); hold(ax2,'on'); grid(ax2,'on');
-    yline(ax2, geom.R_in,  '-', 'R_{in}',  'Color', [0 0.3 0.9]);
-    yline(ax2, geom.R_out, '-', 'R_{out}', 'Color', [0.9 0.7 0]);
-    yline(ax2, geom.R,     '--', 'R ideal', 'Color', cIdeal);
-    rads = D.rad;  if hayCin, rads = [rads C.rad]; end
-    D.radV = plot(ax2, NaN, NaN, 'Color', cDin, 'LineWidth', 1.5);
-    if hayCin, C.radV = plot(ax2, NaN, NaN, 'Color', cCin, 'LineWidth', 1.5); end
-    xlim(ax2, [0 tEnd]);  ylim(ax2, [min([rads geom.R_in])-0.5, max([rads geom.R_out])+0.5]);
-    xlabel(ax2, 't [s]'); ylabel(ax2, 'radio [m]'); title(ax2, 'Radio respecto al centro');
-
-    % (2) Aceleración lateral
-    ax3 = axes('Parent', fig, 'Position', [0.57 0.06 0.4 0.22]); hold(ax3,'on'); grid(ax3,'on');
-    plot(ax3, hist.t, hist.vx.^2/geom.R, '--', 'Color', cIdeal);
-    yline(ax3, p.mu_d*p.g, 'k-', '\mu_d g');
-    ays = [D.ay hist.vx.^2/geom.R p.mu_d*p.g];  if hayCin, ays = [ays C.ay]; end
-    D.ayV = plot(ax3, NaN, NaN, 'Color', cDin, 'LineWidth', 1.5);
-    if hayCin, C.ayV = plot(ax3, NaN, NaN, 'Color', cCin, 'LineWidth', 1.5); end
-    xlim(ax3, [0 tEnd]);  ylim(ax3, [0, 1.15*max(ays)]);
-    xlabel(ax3, 't [s]'); ylabel(ax3, 'a_y [m/s^2]');
-    title(ax3, 'a_y = v_x r  vs  necesaria v_x^2/R (verde)');
-
-    %% Bucle
-    idx = 1:paso:numel(hist.t);
-    while true
-    for k = idx
-        if ~isvalid(fig), return; end
-        actualizar(D, hist, k);
-        if hayCin, actualizar(C, histCin, min(k, numel(histCin.t))); end
-
-        Fyd = max(min(p.Cad*hist.af(k),  p.mu_d*Fzd), -p.mu_d*Fzd);
-        Fyt = max(min(p.Cat*hist.ar(k),  p.mu_t*Fzt), -p.mu_t*Fzt);
-        set(fd, 'YData', [0 Fyd*esc], 'LineStyle', ternario(abs(Fyd) >= 0.999*p.mu_d*Fzd, ':', '-'));
-        set(ft, 'YData', [0 Fyt*esc], 'LineStyle', ternario(abs(Fyt) >= 0.999*p.mu_t*Fzt, ':', '-'));
-
-        if seguir
-            X = hist.X(k); Y = hist.Y(k); psi = hist.psi(k);
-            camtarget(ax, [X Y 0.3]);
-            campos(ax, [X - 15*cos(psi), Y - 15*sin(psi), 8]);
-            camva(ax, 50);
-        end
-        txt = sprintf('t = %.2f s   v_x = %.2f m/s   radio din = %.2f m%s', ...
-              hist.t(k), hist.vx(k), D.rad(k), ternario(D.fuera(k), ' ¡FUERA!', ''));
-        if hayCin
-            kc = min(k, numel(histCin.t));
-            txt = [txt, sprintf('   cin = %.2f m%s', C.rad(kc), ternario(C.fuera(kc), ' ¡FUERA!', ''))];
-        end
-        title(ax, {txt, sprintf('ideal = %.2f m   F_{yd} = %.0f N   F_{yt} = %.0f N   \\beta_{din} = %.1f°', ...
-              geom.R, Fyd, Fyt, atan2(hist.vy(k), hist.vx(k))*180/pi)});
-        drawnow;
-        if ~isempty(gif)
-            exportgraphics(fig, gif, 'Append', k ~= idx(1));
-        else
-            pause(paso*(hist.t(2)-hist.t(1)));
-        end
-    end
-    if ~isempty(gif) || ~isvalid(fig), return; end
-    pause(1);
+        E{2} = av2_estela(ax, op.histCin.X, op.histCin.Y, [], [], T.coche2, 0.15, 0.01);
+        car{2} = av2_coche(ax, p, T.coche2, 0.45);
     end
 
+    %% HUD
+    S.cab = av2_cabecera(fig, op.titulo, op.subtitulo);
+    S.dri = av2_hudConduccion(fig, [0.012 0.02 0.34 0.25], 10*ceil(max(hist.vx)*3.6*1.4/10), campoO(p, 'delta_max', 0.5));
+    S.gg  = av2_gg(fig, [0.80 0.335 0.188 0.31], p.mu_d, p.g, {'din', 'cin'}, col);
+    [xa, ya] = deal(S.gg.c(1) + mean(hist.vx)^2/geom.R/p.g*S.gg.esc, S.gg.c(2));
+    plot(S.gg.ax, xa, ya, 'd', 'MarkerSize', 9, 'MarkerEdgeColor', T.ok, 'LineWidth', 1.5);
+    av2_texto(S.gg.ax, xa, ya - 0.08, 'v^2/R', 0.06, T.ok, 'HorizontalAlignment', 'center');
+    S.agr = agarre(fig, [0.80 0.66 0.188 0.325]);
+    refs = struct('y', {geom.R_in, geom.R_out, geom.R}, 'color', {T.azul, T.amarillo, [0.9 0.9 0.9]}, ...
+                  'txt', {'R_{in}', 'R_{out}', 'R'}, 'estilo', {'-', '-', ':'});
+    Ys = cellfun(@(d) d.rad, Dd, 'UniformOutput', false);
+    Ts = cellfun(@(h) h.t, H, 'UniformOutput', false);
+    S.ser = av2_serie(fig, [0.555 0.02 0.235 0.30], 'RADIO RESPECTO AL CENTRO', 'r [m]', Ts, Ys, col(1:nC,:), refs);
+    if op.leyenda
+        it = {T.coche1, 'modelo dinámico (pasoDinamico)', 'coche'};
+        if hayCin, it = [it; {T.coche2, 'modelo cinemático (pasoCinematico)', 'fantasma'}]; end
+        it = [it; {[0.92 0.92 0.92], 'círculo ideal (radio R)', 'discont'}; ...
+              {T.azul, 'conos interiores (R_{in})', 'punto'}; {T.amarillo, 'conos exteriores (R_{out})', 'punto'}];
+        av2_leyenda(fig, it);
+    end
+    S.avi = av2_aviso(fig);
+
+    S.ax = ax;  S.op = op;  S.H = H;  S.D = Dd;  S.car = car;  S.E = E;  S.nC = nC;  S.col = col;
+    S.geom = geom;  S.usoD = usoD;  S.usoT = usoT;  S.cam = [];  S.kprev = ones(1, nC);
+    S.escena.centro = [0 0];  S.escena.radio = 1.6*geom.R_out;
+    av2_reproducir(fig, tt, S, @dibujar, op);
 end
 
-function actualizar(M, h, k)
-% Mueve coche, traza y curvas en vivo de un modelo al instante k.
-    set(M.tf, 'Matrix', makehgtform('translate', [h.X(k) h.Y(k) 0], 'zrotate', h.psi(k)));
-    set(M.traza,  'XData', h.X(1:k),     'YData', h.Y(1:k), 'ZData', 0.03*ones(1,k));
-    set(M.trazaF, 'XData', M.Xout(1:k),  'YData', h.Y(1:k), 'ZData', 0.04*ones(1,k));
-    set(M.radV, 'XData', h.t(1:k), 'YData', M.rad(1:k));
-    set(M.ayV,  'XData', h.t(1:k), 'YData', M.ay(1:k));
+%% ---------------------------------------------------------------------------------------------
+function S = dibujar(S, k, dtSim)
+    T = av2_tema();
+    for i = 1:S.nC
+        h = S.H{i};  D = S.D{i};  ki = min(k, numel(h.t));
+        S.car{i} = av2_moverCoche(S.car{i}, h.X(ki), h.Y(ki), h.psi(ki), D.delta(ki), D.s(ki) - D.s(S.kprev(i)), ...
+                                  false, av2_colorAssi('conduciendo', h.t(ki)));
+        S.kprev(i) = ki;  kk(i) = ki; %#ok<AGROW>
+        av2_actEstela(S.E{i}, ki);
+        w = max(1, ki - round(1/(h.t(2)-h.t(1)))):max(1, round(0.05/(h.t(2)-h.t(1)))):ki;
+        av2_actGG(S.gg, i, D.ax(w), D.ay(w));
+    end
+    h = S.H{1};  D = S.D{1};  k1 = kk(1);
+    av2_actSerie(S.ser, kk);
+    av2_actConduccion(S.dri, h.vx(k1)*3.6, D.acel(k1), D.freno(k1), D.delta(k1));
+    actAgarre(S.agr, S.usoD(k1), S.usoT(k1));
+    nv = sum(h.tVueltas <= h.t(k1));
+    tv = h.t(k1) - [0 h.tVueltas(1:nv)];  tv = tv(end);
+    info = sprintf('vuelta %d · %.2f s en esta vuelta · radio %.2f m (ideal %.2f)', nv + 1, tv, D.rad(k1), S.geom.R);
+    av2_actCabecera(S.cab, h.t(k1), info);
+    if D.rad(k1) > S.geom.R_out || D.rad(k1) < S.geom.R_in
+        av2_actAviso(S.avi, '¡FUERA DEL CARRIL!', [0.75 0.05 0.05]);
+    elseif nv >= 2 && h.t(k1) < h.tVueltas(2) + 2.5
+        av2_actAviso(S.avi, sprintf('2ª VUELTA (cronometrada): %.2f s', h.tVueltas(2) - h.tVueltas(1)), [0.05 0.30 0.60]);
+    else
+        av2_actAviso(S.avi, '');
+    end
+    S.cam = av2_camara(S.ax, S.op.camara, h.X(k1), h.Y(k1), h.psi(k1), S.cam, dtSim, S.escena);
 end
 
-function M = prepararModelo(ax, h, geom, p, color)
-% Coche, traza y datos derivados de un modelo.
-    M.rad   = hypot(h.X, h.Y);
-    M.fuera = M.rad < geom.R_in | M.rad > geom.R_out;
-    M.Xout  = h.X;  M.Xout(~M.fuera) = NaN;
-    M.ay    = h.vx .* h.r;
-    M.traza  = plot3(ax, NaN, NaN, NaN, '-', 'Color', color, 'LineWidth', 1.2, 'HandleVisibility','off');
-    M.trazaF = plot3(ax, NaN, NaN, NaN, '-', 'Color', color, 'LineWidth', 4,   'HandleVisibility','off');
-    ancho = 1.4; alto = 0.5;
-    xs = [-(p.lt + 0.3), p.ld + 0.3];  ys = [-ancho/2, ancho/2];  zs = [0, alto];
-    [Xc, Yc, Zc] = ndgrid(xs, ys, zs);
-    F = [1 2 4 3; 5 6 8 7; 1 2 6 5; 3 4 8 7; 1 3 7 5; 2 4 8 6];
-    M.tf = hgtransform('Parent', ax);
-    patch('Vertices', [Xc(:) Yc(:) Zc(:)], 'Faces', F, 'FaceColor', color, 'FaceAlpha', 0.8, 'Parent', M.tf);
-    line([p.ld+0.3, p.ld+1.0], [0 0], [alto alto], 'Color','k', 'LineWidth', 3, 'Parent', M.tf);
-    M.radV = [];  M.ayV = [];
+function A = agarre(fig, pos)
+% Dos barras horizontales: uso del agarre lateral del eje delantero y del trasero.
+    T = av2_tema();
+    [ax, ar] = av2_panel(fig, pos, 'AGARRE LATERAL POR EJE');
+    A.x0 = 0.10;  A.w = ar - 0.40;  A.y = [0.58 0.25];  A.hb = 0.12;
+    nom = {'delantero', 'trasero'};
+    for i = 1:2
+        av2_texto(ax, A.x0, A.y(i) + A.hb + 0.06, nom{i}, 0.08, T.textoSec);
+        patch('Parent', ax, 'XData', A.x0 + [0 A.w A.w 0], 'YData', A.y(i) + [0 0 A.hb A.hb], 'FaceColor', [0.22 0.23 0.26], 'EdgeColor', 'none');
+        A.b(i) = patch('Parent', ax, 'XData', A.x0 + [0 0 0 0], 'YData', A.y(i) + [0 0 A.hb A.hb], 'FaceColor', T.ok, 'EdgeColor', 'none');
+        A.t(i) = av2_texto(ax, A.x0 + A.w + 0.04, A.y(i) + A.hb/2, '', 0.10, T.texto, 'VerticalAlignment', 'middle');
+    end
 end
 
-function out = ternario(c, a, b)
-    if c, out = a; else, out = b; end
+function actAgarre(A, uD, uT)
+    T = av2_tema();  u = [uD uT];
+    for i = 1:2
+        if u(i) >= 0.999, c = T.peligro; elseif u(i) > 0.85, c = T.aviso; else, c = T.ok; end
+        set(A.b(i), 'XData', A.x0 + [0 u(i) u(i) 0]*A.w, 'FaceColor', c);
+        if u(i) >= 0.999, s = 'SATURADO'; else, s = sprintf('%.0f %%', 100*u(i)); end
+        set(A.t(i), 'String', s);
+    end
+end
+
+function v = campoO(s, f, def)
+    if isfield(s, f), v = s.(f); else, v = def; end
 end

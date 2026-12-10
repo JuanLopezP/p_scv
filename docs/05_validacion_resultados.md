@@ -1,6 +1,4 @@
-# 05. Validación y resultados (VISTA PREVIA)
-
-> **Borrador de estructura.** Mantiene las secciones del `docs/05_validacion_resultados.md` actual y añade, en cada una, qué recurso usar y los números que ya tengo. Los ✍️ son para mi texto. El inventario completo de figuras, tablas y scripts está en [`inventario_recursos_06.md`](inventario_recursos_06.md).
+# 05. Validación y resultados
 
 <details>
 <summary>Leyenda de símbolos de este documento (clic para abrir)</summary>
@@ -17,99 +15,183 @@
 | $\mu$ | Coeficiente de agarre del neumático (nominal 1,5) | – |
 | $C_\alpha$ | Rigidez lateral del neumático | N/rad |
 | e medio / e máx | Media y máximo de $\lvert e_y \rvert$ en la vuelta (sin los 2 primeros s) | m |
-| $d\delta/dt$ | Velocidad del volante (entre pasos de 2 ms o en ventanas de 50 ms) | rad/s |
+| $d\delta/dt$ | Velocidad del volante (en ventanas de 50 ms) | rad/s |
 | δ sat. | % del tiempo con el volante en el tope | % |
 | t cálculo | Tiempo que tarda el controlador en cada llamada | ms |
 
 Lista completa, con el nombre de cada variable en el código: [nomenclatura](nomenclatura.md).
 </details>
 
-> Aquí comparo los métodos entre sí y pongo a prueba el LQR final. El detalle de cada nivel está en `04a`–`04c`.
+> Aquí junto los resultados de todo el proyecto: comparo los cuatro controladores laterales, pongo a prueba el LQR final, lo llevo a E5 y resumo el perfil de velocidad. El detalle de cada método está en `04a`–`04d`.
 
-## 0. Cómo mido (antes de los resultados)
+> 🔍 = párrafo añadido por Claude, pendiente de revisar. Borra el 🔍 cuando lo des por bueno.
 
-> ✍️ 3–4 líneas. Es lo que hace que todas las tablas se puedan comparar.
+## 0. Cómo mido
 
-- Prueba: E3 autocross, vuelta completa, a 7, 8, 9 y 10 m/s. Quito los 2 primeros segundos (arranque).
-- Error: uso el "error real" (`erroresSeguimiento`, pista interpolada) y no el de `errorLateral`, que da saltos al cambiar de tramo. Ejemplo: PP a 7 m/s da 0,604 m con `errorLateral` y 0,595 m con el real.
-- Volante: mido $d\delta/dt$ en ventanas de 50 ms. Entre pasos de 2 ms el MPC parece brusco porque cambia δ a saltos cada 50 ms (0,15 rad en 2 ms ya son 75 rad/s).
-- ⚠️ Revisar: la tabla del MPC (`LEEME_MPC.md` §3) usa `errorLateral` y se hizo en Octave. Hay que repetirla en MATLAB con el error real antes de usarla aquí (ver inventario, pendiente 1).
+Las medidas se toman bajo las mismas condiciones para todos los modelos, se evalúan las mismas velocidades, misma adherencia, mismo monoplaza y misma pista para todos. Esto facilita mucho la forma en la que se analizan los resultados para ver las mejoras que conlleva meter controladores más complejos. 
+La única excepción es §2, donde cambio el modelo y la adherencia a propósito para probar la robustez del controlador. 
 
-## 1. Comparativa PP / Stanley / LQR final
+- **Prueba:** E3 autocross, vuelta completa, a 7, 8, 9 y 10 m/s. Quito los 2 primeros segundos (arranque).
+- **Error:** el de `errorLateral` (distancia del CG a la línea central). En §1 todos los controladores salen del mismo script (`pruebaMPC_E3`), así que se miden igual.
+- **Volante:** mido $d\delta/dt$ en ventanas de 50 ms. Entre pasos de 2 ms el MPC parece brusco porque cambia δ a saltos cada 50 ms.
 
-**Recursos:** [C1 trayectoria 8 m/s](../matlab/figuras_comparativa/C1_trayectoria_8ms.png) · [C2 error 7 m/s](../matlab/figuras_comparativa/C2_error_7ms.png) · [C3 error 8 m/s](../matlab/figuras_comparativa/C3_error_8ms.png) · [C4 volante 8 m/s](../matlab/figuras_comparativa/C4_volante_8ms.png) · [C5 métricas frente a v](../matlab/figuras_comparativa/C5_metricas_vs_v.png) · [tabla](../matlab/figuras_comparativa/tabla_comparativa.md). Script: `comparativaE3.m`.
+## 1. Los cuatro controladores en E3
 
-| v [m/s] | e máx PP [m] | e máx Stanley [m] | e máx LQR [m] | a_y máx LQR [g] |
+**Recursos:** [fig_E3_8ms](figuras/fig_E3_8ms.png) · `matlab/figuras_MPC/salida_pruebaMPC_E3.txt` y `salida_pruebaMPC_E3_agarre.txt`. Figuras de detalle de PP, Stanley y LQR: [C1 trayectoria](../matlab/figuras_comparativa/C1_trayectoria_8ms.png) · [C3 error 8 m/s](../matlab/figuras_comparativa/C3_error_8ms.png) · [C4 volante](../matlab/figuras_comparativa/C4_volante_8ms.png) · [C5 métricas frente a v](../matlab/figuras_comparativa/C5_metricas_vs_v.png).
+
+**Error máximo [m]:**
+
+| Controlador | 7 m/s | 8 m/s | 9 m/s | 10 m/s |
 |---|---|---|---|---|
-| 7 | 0,595 | 0,134 | 0,005 | 1,08 |
-| 8 | 0,616 | 0,103 | 0,027 | 1,41 |
-| 9 | 0,626 | 0,300 | 0,371 | 1,43 |
-| 10 | 0,597 | 1,048 | 1,087 | 1,43 |
+| Pure Pursuit | 0,604 | 0,623 | 0,634 | 0,607 |
+| Stanley | 0,144 | 0,113 | 0,300 | 1,048 |
+| LQR final | **0,015** | **0,027** | 0,371 | 1,087 |
+| MPC (límites de volante) | 0,021 | 0,058 | 0,436 | 1,165 |
+| MPC + agarre | — | 0,058 | — | **0,936** |
 
-**Ideas para el texto (✍️ 4–5 líneas):**
-- Hasta 8 m/s el LQR gana claro. A 7 m/s su error es 27 veces menor que el de Stanley (5 mm frente a 13 cm).
-- A 9–10 m/s los tres llegan a 1,43 g, que es el tope de agarre. Ningún control lateral crea agarre.
-- PP tiene un error casi constante (unos 0,6 m) porque siempre recorta las curvas igual.
-- Ojo con el volante de Stanley: 33 rad/s entre pasos de 2 ms, pero solo 1–2 rad/s en ventanas de 50 ms. Es vibración, no giro sostenido.
+**A 8 m/s:**
 
-## 2. Cierre del LQR
-
-| Ensayo | Recursos | Pregunta | Dato clave |
+| Controlador | e medio [m] | $d\delta/dt$ [rad/s] | t cálculo medio [ms] |
 |---|---|---|---|
-| Sensibilidad Q/R | [QR1](../matlab/figuras_QR/QR1_metricas.png) · [QR2](../matlab/figuras_QR/QR2_ey_8ms.png) · [QR3](../matlab/figuras_QR/QR3_delta_8ms.png) · [tabla](../matlab/figuras_QR/tabla_QR.md) | ¿Importa mucho cómo elijo Q y R? | A 8 m/s el e máx queda entre 2,2 y 3,0 cm con cualquier peso. R × 100 sí empeora 7 m/s (5 → 26 mm) |
-| Robustez del modelo | [RB1](../matlab/figuras_robustez/RB1_emax.png) · [RB2](../matlab/figuras_robustez/RB2_ey_8ms_LQR.png) · [tabla](../matlab/figuras_robustez/tabla_robustez.md) | ¿Y si el coche real no es como mi modelo? | Con ±20 % en $C_\alpha$, m o $I_z$ el error del LQR como mucho se duplica. Con μ × 0,8 a 8 m/s sube a 0,35 m y queda peor que Stanley (0,24 m) |
-| Sensores + EKF | [SE1](../matlab/figuras_sensores/SE1_ey_8ms.png) · [SE2](../matlab/figuras_sensores/SE2_delta_8ms.png) · [tabla](../matlab/figuras_sensores/tabla_sensores.md) | ¿Y si no conozco el estado exacto? | Con el estado estimado, el LQR de Bryson satura el 75 % del tiempo a 8 m/s. Persigue el ruido del EKF (0,3 m de error de posición) |
+| Pure Pursuit | 0,100 | 0,7 | — |
+| Stanley | 0,030 | 1,7 | — |
+| LQR final | 0,003 | 2,1 | — |
+| MPC + agarre | 0,004 | 0,7 | 5,0 |
 
-> ✍️ Una frase por fila. Cerrar con la decisión del 30-11: R de Bryson en E3 (estado perfecto) y R × 1000 en E5 (estado estimado). Fuente de números: `PROCEDIMIENTO_LQR.md` §8 ter–quinquies.
+![Los cuatro controladores en E3 a 8 m/s](figuras/fig_E3_8ms.png)
 
-> ⚠️ La tabla `tabla_sensores.md` no tiene las filas R × 100 y R × 1000. Esos números solo están en `PROCEDIMIENTO_LQR.md` §8 quinquies (salen por consola de `sensoresLQR_pesos.m`). Ver pendiente 3.
+En la gráfica y en las tablas se ve cómo hasta 8 m/s el LQR gana de forma clara: 1,5 cm de error máximo a 7 m/s, 10 veces menos que Stanley y 40 veces menos que el PP. A 10 m/s, en cambio, el error máximo del LQR (1,09 m) supera al del PP, que mantiene un error prácticamente constante de unos 0,6 m. Aun así, el LQR sigue teniendo menos error medio (0,04 frente a 0,10 m).
 
-**Ejemplo para explicar el tercer ensayo (simple):** con $k_1 \approx 4{,}5$ rad/m, un error de estimación de 0,1 m ya pide 0,45 rad de volante, casi el tope (0,5 rad).
+A 9–10 m/s todos llegan al tope de agarre (1,43 g). Solo el MPC con agarre mejora algo a 10 m/s (0,94 m), pero sigue casi a 1 m, en definitiva ningún control lateral crea agarre.
 
-## 3. Comparativa final en E3 (con el MPC)
+El MPC tiene el mismo error medio que el LQR (0,4 frente a 0,3 cm), pero su error máximo es el doble (5,8 frente a 2,7 cm).
 
-**Recursos:** `LEEME_MPC.md` §3 (tabla completa, Octave, 25-11) · [fig_E3_8ms](figuras/fig_E3_8ms.png) (Octave). Script en MATLAB: `pruebaMPC_E3.m` (con `con_agarre = true` añade "MPC + agarre").
+🔍 Aun así, el MPC es el controlador más completo: no es el que menos error tiene, pero mueve el volante tres veces más suave que el LQR (0,7 frente a 2,1 rad/s a 8 m/s) y es el único que puede incluir los límites físicos del coche. Con la restricción de agarre es el único que mejora a 10 m/s (0,94 frente a 1,09 m del LQR). Su coste es el cálculo: 5 ms de media por llamada, dentro de su periodo de 50 ms (detalle en [04c](04c_mpc_por_niveles.md)).
 
-| Método | e máx 8 m/s [m] | e máx 10 m/s [m] | dδ/dt 50 ms a 8 m/s [rad/s] | t cálculo medio [ms] |
-|---|---|---|---|---|
-| PP | 0,623 | 0,607 | 0,7 | — |
-| Stanley | 0,113 | 1,048 | 1,7 | — |
-| LQR con ff | 0,027 | 1,087 | 2,1 | — |
-| MPC + agarre | 0,058 | 0,936 | 0,7 | 3,2 |
+## 2. Robustez del LQR
 
-> ⚠️ Números provisionales: son de Octave y con `errorLateral`. Sustituir por la tabla de MATLAB cuando la repita (pendiente 1).
+El LQR es el mejor en §1, pero allí todo es ideal, conoce el coche y su estado exactos. Aquí le hago tres preguntas para ver si sigue siendo bueno cuando algo falla.
 
-**Ideas para el texto (✍️ 4–5 líneas):**
-- A 8 m/s el MPC iguala al LQR en error medio (3–4 mm) pero su pico es el doble (5,8 frente a 2,7 cm). Actúa cada 50 ms y no cada 2 ms.
-- Las restricciones de volante no llegan a activarse en este circuito. "Con" y "sin" restricciones dan lo mismo.
-- A 10 m/s el MPC con agarre es el único que mejora algo (0,94 m frente a 1,09 del LQR) y deja de saturar el volante. Pero sigue casi a 1 m de la línea.
-- Tiempo de cálculo: 3 ms de media frente a 50 ms disponibles. Cabe en tiempo real (falta medirlo en MATLAB con `quadprog`).
+> En esta sección el error se mide con `erroresSeguimiento`, por eso el LQR nominal sale con 0,005 / 0,027 m y no con 0,015 / 0,027 m como en §1.
 
-## 4. Integración en E5 (sensores, EKF, obstáculo)
+### 2.1 ¿Importa mucho cómo elijo Q y R?
 
-**Recursos:** `pruebaE5_LQR.m` (solo saca texto por consola, sin figura ni tabla guardada). Números en `PROCEDIMIENTO_LQR.md` §8 quinquies.
+| Pesos | e máx 7 m/s [m] | e máx 8 m/s [m] |
+|---|---|---|
+| R × 0,01 (volante muy barato) | 0,004 | 0,027 |
+| R × 1 (Bryson, el elegido) | 0,005 | 0,027 |
+| R × 100 (volante muy caro) | 0,026 | 0,028 |
+
+**Qué se ve:** cambiando R por 10 000, el error a 8 m/s casi no se mueve (entre 2,2 y 3,0 cm con todos los pesos probados). El LQR no depende de un ajuste fino. Solo con R muy grande empeora a 7 m/s, porque gira el volante con demasiada calma.
+
+Recursos: [QR1](../matlab/figuras_QR/QR1_metricas.png) · [QR2](../matlab/figuras_QR/QR2_ey_8ms.png) · [QR3](../matlab/figuras_QR/QR3_delta_8ms.png) · [tabla completa](../matlab/figuras_QR/tabla_QR.md)
+
+### 2.2 ¿Y si el coche real no es como mi modelo?
+
+Error máximo a 8 m/s [m]:
+
+| Coche | PP | Stanley | LQR |
+|---|---|---|---|
+| Nominal | 0,616 | 0,103 | **0,027** |
+| Neumáticos $C_\alpha$ × 0,8 | 0,580 | 0,089 | **0,032** |
+| Más pesado (m, $I_z$ × 1,2) | 0,588 | 0,091 | **0,034** |
+| Menos agarre (μ × 0,8) | 0,604 | **0,244** | 0,346 |
+
+**Qué se ve:** si me equivoco en el neumático o en la masa, el LQR sigue siendo el mejor con diferencia. Si hay menos agarre, a 8 m/s el coche ya no puede dar las curvas (el tope baja de 1,43 g a unos 1,14 g) y el LQR pasa a ser peor que Stanley. En ese caso la única solución para todos es bajar la velocidad.
+
+Recursos: [RB1](../matlab/figuras_robustez/RB1_emax.png) · [RB2](../matlab/figuras_robustez/RB2_ey_8ms_LQR.png) · [tabla completa](../matlab/figuras_robustez/tabla_robustez.md)
+
+### 2.3 ¿Y si no conozco el estado exacto?
+
+Aquí el controlador recibe el estado estimado por el EKF, que se equivoca unos 0,3 m en la posición. A 8 m/s:
+
+| Controlador | e máx [m] | Volante en el tope |
+|---|---|---|
+| PP | 0,724 | 0 % |
+| Stanley | 0,554 | 4 % |
+| LQR (R de Bryson) | 1,423 | **76 %** |
+
+**Qué se ve:** el LQR pasa de ser el mejor a ser el peor. Sus ganancias son tan altas que persigue el ruido del EKF. Ejemplo: con $k_1 \approx 4{,}5$ rad/m, un error de estimación de solo 0,1 m ya pide 0,45 rad de volante, casi el tope (0,5 rad).
+
+**Solución: subir R** para que el volante sea más tranquilo (E5 sin obstáculo, LQR final):
+
+| R | e máx [m] | Volante en el tope |
+|---|---|---|
+| × 10 | 1,011 | 37,5 % |
+| × 100 | 0,541 | 2,4 % |
+| × 1000 | **0,505** | **0 %** |
+
+Recursos: [SE1](../matlab/figuras_sensores/SE1_ey_8ms.png) · [SE2](../matlab/figuras_sensores/SE2_delta_8ms.png) · [tabla completa](../matlab/figuras_sensores/tabla_sensores.md) · `matlab/figuras_sensores/salida_sensoresLQR_pesos.txt`
+
+### 2.4 Decisión
+
+- **E3 (estado perfecto):** R de Bryson. El volante puede ser rápido porque la medida es buena.
+- **E5 (estado estimado):** R × 1000. Mejor un volante tranquilo que uno que persigue el ruido.
+
+## 3. E5: sensores, EKF y obstáculo
+
+**Recursos:** `pruebaE5_LQR.m` · salida en `matlab/figuras_E5/salida_pruebaE5_LQR.txt`.
 
 | Controlador (8 m/s) | e máx [m] | δ sat. | rms dδ/dt [rad/s] | Parada antes del obstáculo |
 |---|---|---|---|---|
-| PP | 0,182 | 0 % | 4,5 | 15,4 m |
-| Stanley | 0,351 | 18 % | 12,5 | 15,2 m |
-| LQR, R normal | 1,045 | 90 % | 15,9 | 15,0 m |
-| LQR, R × 1000 | 0,162 | 0 % | 3,8 | 15,5 m |
+| PP | 0,248 | 0 % | 5,0 | 14,8 m |
+| Stanley | 0,268 | 8,3 % | 11,7 | 14,8 m |
+| LQR, R normal | 0,367 | 70 % | 20,7 | 14,8 m |
+| LQR, R × 1000 | 0,163 | 0 % | 2,8 | 14,9 m |
 
-> ✍️ 3–4 líneas. Con R × 1000 el LQR deja de saturar y es el mejor en E5. El frenado de emergencia funciona igual con los cuatro. Falta una figura (pendiente 4). ¿Y el MPC en E5? No está probado: decidir si se prueba o se dice como límite.
+🔍 Con el estado estimado, el LQR con R normal tiene el volante en el tope el 70 % del tiempo y es el peor de los cuatro. Subiendo R × 1000 deja de saturar y pasa a ser el mejor (0,16 m de error máximo) con el volante más suave (2,8 rad/s). Es la misma conclusión que en §2.3, ahora en la prueba completa.
+
+🔍 El frenado de emergencia funciona igual con todos: el coche para a unos 15 m del obstáculo. Es lógico, porque el AEB depende del EKF y del freno, no del control lateral.
+
+🔍 El MPC no se ha probado en E5. Queda como límite del trabajo.
+
+## 4. Perfil de velocidad
+
+Detalle en [04d](04d_perfil_velocidad.md).
+
+| Caso (E3) | t vuelta [s] | e máx [m] |
+|---|---|---|
+| Velocidad fija 7 m/s | 30,2 | 0,02 |
+| Velocidad fija 8 m/s | 26,5 | 0,06 |
+| **Perfil de velocidad** | **12,5** | **0,02** |
+
+🔍 Con el mismo control lateral, la vuelta baja de 30,2 a 12,5 s (−59 %) y el error máximo sigue en 2 cm. En §1 todos los controladores tardaban lo mismo en dar la vuelta porque la velocidad era fija. Con el perfil, el tiempo depende de la pista y de los límites del coche, no de la consigna.
+
+🔍 **Tres vueltas en E5** (la pista no se conoce al empezar, se va construyendo con los conos):
+
+| Vuelta | t vuelta [s] | e máx [m] |
+|---|---|---|
+| 1 (explorar) | 34,6 | 0,60 |
+| 2 | 20,1 | 1,02 |
+| 3 | 16,3 | 1,10 |
+| Conociendo la pista | 16,1 | — |
+
+🔍 La vuelta 3 tarda solo 0,2 s más que si conociera la pista desde el principio. El error sube porque va más rápido y con el estado estimado, pero el coche completa las tres vueltas.
 
 ## 5. Conclusiones
 
-> ✍️ Igual que en el 04b: tabla corta "qué aporta cada controlador" y luego resultados, opiniones y límites por separado.
+🔍 **Qué aporta cada controlador:**
 
 | Controlador | Lo mejor | Lo peor | Dónde lo usaría |
 |---|---|---|---|
-| PP | ✍️ | ✍️ | ✍️ |
-| Stanley | ✍️ | ✍️ | ✍️ |
-| LQR final | ✍️ | ✍️ | ✍️ |
-| MPC + agarre | ✍️ | ✍️ | ✍️ |
+| PP | Simple y muy tolerante al ruido (0 % de saturación con EKF) | Recorta siempre las curvas: unos 0,6 m de error | Primera vuelta, para explorar |
+| Stanley | 4–5 veces menos error que el PP | Volante nervioso y se descontrola a 10 m/s (1,05 m) | Pistas lentas, como apoyo |
+| LQR final | El que menos error tiene hasta 9 m/s (1,5 cm a 7 m/s) | Persigue el ruido del EKF si R no se sube | E3 y, con R × 1000, E5 |
+| MPC + agarre | Volante suave y respeta los límites del coche | 5 ms de cálculo y error máximo doble que el LQR a 8 m/s | Cerca del límite de agarre |
 
-- **Resultados:** ✍️ 3 puntos con número (p. ej. 5 mm a 7 m/s, límite en 1,43 g, R × 1000 con EKF).
-- **Opiniones de diseño:** ✍️ ¿compensa el MPC frente al LQR en este circuito? (mi lectura: no a velocidades con agarre).
-- **Límites del trabajo:** ✍️ solo simulación, neumático simple, parte en Octave y parte en MATLAB, una sola pista.
-- **Siguiente paso:** ✍️ el problema ya no es el volante sino la velocidad: perfil de velocidad que frene antes de la horquilla.
+🔍 **Resultados:**
+- El LQR es el que menos error tiene hasta 9 m/s: 1,5 cm a 7 m/s, 10 veces menos que Stanley.
+- A 9–10 m/s todos llegan al tope de agarre (1,43 g). Ningún control lateral lo evita, solo el MPC con agarre mejora algo.
+- Con el estado estimado, el LQR solo funciona subiendo R × 1000. Entonces es el mejor también en E5.
+- El perfil de velocidad baja la vuelta de E3 un 59 % (30,2 a 12,5 s) sin empeorar el error.
+
+🔍 **Opiniones de diseño:**
+- En este circuito el LQR es suficiente para seguir la línea. El MPC compensa cuando se trabaja cerca del límite de agarre, que es donde más se puede ganar.
+- La mayor mejora no vino del control lateral, sino de la velocidad. Pasar de 7 m/s fijos a un perfil ahorra 17,7 s por vuelta. Cambiar de controlador, a la misma velocidad, no cambia el tiempo.
+
+🔍 **Límites del trabajo:**
+- Todo es simulación, con un modelo de neumático simple.
+- Solo se ha usado una pista de autocross.
+- El MPC no se ha probado ni con errores de modelo ni en E5.
+
+🔍 **Siguiente paso:** que el MPC decida a la vez el volante y la velocidad ($F_x$), en lugar de usar un perfil calculado antes. También queda probarlo en E5 con el EKF.

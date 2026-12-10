@@ -1,136 +1,125 @@
-function animarE4(hist, p, paso, seguir, gif)
-% ANIMARE4  Animación "3D" del ACC con coche líder (salida de simularE4).
-%   animarE4(hist, p)                 -> cámara de persecución, 1 de cada 25 muestras
-%   animarE4(hist, p, paso, seguir)   -> seguir = false para vista fija de toda la recta
-%   animarE4(hist, p, paso, seguir, 'acc.gif') -> además guarda un GIF (R2022a+)
+function animarE4(hist, p, varargin)
+% ANIMARE4  Animación del ACC con coche líder (E4) a partir de simularE4.
+%   animarE4(hist, p)                      -> mismas entradas obligatorias que animarE4
+%   Opciones ('nombre', valor):
+%     'camara', 'tv'            'tv' | 'lateral' | 'persecucion' | 'cenital'
+%     'video', 'e4.mp4'  'fps', 30  'velocidad', 1  'foto', t  'fotoArchivo', 'x.png'
+%     'resolucion', [1280 720]  'titulo'  'subtitulo'  'bucle'
 %
-%   Gris = ego (tu coche), azul = líder. Verde translúcido = dónde "debería" estar el ego según
-%   la política de separación de tu ACC: X_lider - d_des, con d_des = d0 + h*v_ego (hist.d_des).
-%   Es una referencia derivada de tus propios parámetros, no un resultado del profesor.
-%   Línea entre ego y líder: verde si gap >= d_des, naranja si d0 <= gap < d_des, roja si gap < d0.
+%   Rojo = ego (tu coche, con ACC). Azul = líder (perfil liderVel).
+%   Cinta en el asfalto entre los dos coches = separación, con el color de la política de
+%   distancia de tu ACC: verde si gap >= d_des, naranja si d0 <= gap < d_des, rojo si gap < d0,
+%   con d_des = d0 + h*v_ego (hist.d_des). Marca verde transversal = dónde "debería" estar el
+%   ego (X_lider - d_des): referencia derivada de tus parámetros, no un resultado del profesor.
 %   Ojo: hist.gap es distancia entre CG (X_lider - X_ego), no entre parachoques.
-%   Abajo: velocidades (ego, líder, v_set) y separación real vs deseada y d0.
-%   Llama a esta función justo después de simularE4 (E1 también usa 'hist').
-%   Se repite en bucle hasta cerrar la ventana (o Ctrl+C).
-%   Las medidas de las cajas son solo visuales, no parámetros de la planta.
+%   Luz de freno del líder: cuando su velocidad baja (dv/dt < -0.5 m/s^2).
+%   'leyenda', false quita el panel de leyenda (qué es cada color).
+%   'hud', false oculta todos los paneles (imagen limpia, p. ej. para la portada).
+%   Acepta también las llamadas de la versión anterior ('seguir', 'paso', argumentos
+%   posicionales): ver animacion/av2_legado.m.
+%   Solo MATLAB base (sin toolboxes).
 
-    if nargin < 3 || isempty(paso),   paso = 25;     end
-    if nargin < 4 || isempty(seguir), seguir = true; end
-    if nargin < 5, gif = ''; end
-
-    cEgo = [0.3 0.3 0.3];  cLid = [0.1 0.3 0.9];  cIdeal = [0 0.6 0];   % gris oscuro: así resalta la luz de freno roja
-    largo = p.ld + p.lt + 0.6;                 % largo visual de la caja (parachoques a parachoques)
-    Xdes = hist.Xl - hist.d_des;               % posición deseada del ego
-
-    %% Escena
-    fig = figure('Color','w','Name','ACC 3D','WindowStyle','normal','Visible','on');
-    ax = axes('Parent', fig, 'Position', [0.05 0.38 0.9 0.56]); hold(ax,'on'); axis(ax,'equal');
-    Xmax = max(hist.Xl) + 20;
-    W = 6;
-    axis(ax, [-10 Xmax -W W 0 4]);
-    if seguir, axis(ax,'off'); else, view(ax, -20, 25); grid(ax,'on'); xlabel(ax,'X [m]'); end
-
-    patch(ax, [-10 Xmax Xmax -10], [-W -W W W], [0 0 0 0], [0.85 0.85 0.85], 'EdgeColor','none', ...
-          'HandleVisibility','off');
-    xm = 0:10:Xmax;
-    scatter3(ax, xm,  2.5*ones(size(xm)), 0.05*ones(size(xm)), 30, [0 0.3 0.9],  'filled', 'HandleVisibility','off');
-    scatter3(ax, xm, -2.5*ones(size(xm)), 0.05*ones(size(xm)), 30, [0.95 0.8 0], 'filled', 'HandleVisibility','off');
-    for xt = 0:20:Xmax
-        text(ax, xt, 3.3, 0.1, sprintf('%d m', xt), 'FontSize', 8, 'HorizontalAlignment','center');
+    op = struct('camara', 'tv', 'video', '', 'fps', 30, 'resolucion', [1280 720], 'velocidad', 1, ...
+                'foto', [], 'fotoArchivo', 'E4_foto.png', 'titulo', 'E4 · CONTROL DE CRUCERO ADAPTATIVO', ...
+                'subtitulo', '', 'bucle', false, 'hud', true, 'leyenda', true, 'cerrarAlGrabar', true, 'oculta', false);
+    addpath(fullfile(fileparts(mfilename('fullpath')), 'animacion'));   % funciones av2_*
+    op = av2_opciones(op, av2_legado(varargin, {'paso','seguir','gif'}));
+    T = av2_tema();
+    if isempty(op.subtitulo)
+        op.subtitulo = sprintf('v_{set} = %g m/s · d_{des} = d_0 + h v = %g + %g·v · líder frena en t = 14 s', p.v_set, p.d0, p.h);
     end
 
-    [tfI, ~]    = crearCoche(ax, p, cIdeal, 0.3);
-    [tfE, luzE] = crearCoche(ax, p, cEgo,   0.85);
-    [tfL, luzL] = crearCoche(ax, p, cLid,   0.85);
-    gapLin = line(ax, [0 0], [0 0], [0.8 0.8], 'LineWidth', 3, 'HandleVisibility','off');
-    hE = plot3(ax, NaN,NaN,NaN, 's', 'MarkerFaceColor', cEgo,   'MarkerEdgeColor', cEgo,   'MarkerSize', 10);
-    hL = plot3(ax, NaN,NaN,NaN, 's', 'MarkerFaceColor', cLid,   'MarkerEdgeColor', cLid,   'MarkerSize', 10);
-    hI = plot3(ax, NaN,NaN,NaN, 's', 'MarkerFaceColor', cIdeal, 'MarkerEdgeColor', cIdeal, 'MarkerSize', 10);
-    h1 = plot3(ax, NaN,NaN,NaN, '-', 'Color', [0 0.6 0], 'LineWidth', 3);
-    h2 = plot3(ax, NaN,NaN,NaN, '-', 'Color', [1 0.5 0], 'LineWidth', 3);
-    h3 = plot3(ax, NaN,NaN,NaN, '-', 'Color', [0.9 0 0], 'LineWidth', 3);
-    legend(ax, [hE hL hI h1 h2 h3], {'ego (tu ACC)', 'líder', 'ego ideal (X_l - d_{des})', ...
-           'gap \geq d_{des}', 'd_0 \leq gap < d_{des}', 'gap < d_0'}, ...
-           'Location','northeastoutside', 'AutoUpdate','off');
+    %% Datos
+    dt = hist.t(2) - hist.t(1);
+    D = av2_telemetria(hist, p);
+    w = max(1, round(0.1/dt));
+    aL = conv(gradient(hist.vl, dt), ones(1, w)/w, 'same');
+    Xdes = hist.Xl - hist.d_des;
 
-    %% Gráfica 1: velocidades
-    ax2 = axes('Parent', fig, 'Position', [0.07 0.07 0.4 0.23]); hold(ax2,'on'); grid(ax2,'on');
-    plot(ax2, hist.t, hist.vl*3.6, '--', 'Color', cLid, 'LineWidth', 1.2);
-    yline(ax2, p.v_set*3.6, 'k:', 'v_{set}');
-    plot(ax2, hist.t, hist.vx*3.6, 'Color', [0.85 0.85 0.85]);
-    vE = plot(ax2, NaN, NaN, 'Color', cEgo, 'LineWidth', 1.5);
-    xlim(ax2, [0 hist.t(end)]);  ylim(ax2, [0 1.15*max([hist.vx hist.vl p.v_set])*3.6]);
-    xlabel(ax2, 't [s]');  ylabel(ax2, 'v [km/h]');  title(ax2, 'Ego (gris) vs líder (azul)');
-
-    %% Gráfica 2: separación
-    ax3 = axes('Parent', fig, 'Position', [0.57 0.07 0.4 0.23]); hold(ax3,'on'); grid(ax3,'on');
-    plot(ax3, hist.t, hist.d_des, '--', 'Color', cIdeal, 'LineWidth', 1.2);
-    yline(ax3, p.d0, 'r-', 'd_0');
-    yline(ax3, largo, 'k:', 'contacto');
-    plot(ax3, hist.t, hist.gap, 'Color', [0.85 0.85 0.85]);
-    gE = plot(ax3, NaN, NaN, 'Color', cEgo, 'LineWidth', 1.5);
-    gP = plot(ax3, NaN, NaN, 'o', 'Color', cEgo, 'MarkerFaceColor', cEgo);
-    xlim(ax3, [0 hist.t(end)]);  ylim(ax3, [min([0 hist.gap]), 1.15*max([hist.gap hist.d_des])]);
-    xlabel(ax3, 't [s]');  ylabel(ax3, 'gap [m]');  title(ax3, 'Separación real vs deseada (verde)');
-
-    %% Bucle
-    idx = unique([1:paso:numel(hist.t), numel(hist.t)]);
-    while true
-    for k = idx
-        if ~isvalid(fig), return; end
-        Xe = hist.Xe(k);  Xl = hist.Xl(k);  g = hist.gap(k);
-        set(tfE, 'Matrix', makehgtform('translate', [Xe 0 0]));
-        set(tfL, 'Matrix', makehgtform('translate', [Xl 0 0]));
-        set(tfI, 'Matrix', makehgtform('translate', [Xdes(k) -1.8 0]));   % carril de al lado
-        set(luzE, 'Visible', ternario(hist.Fx(k) < 0, 'on', 'off'));
-        if k > 1, set(luzL, 'Visible', ternario(hist.vl(k) < hist.vl(max(k-1,1)) - 1e-9, 'on', 'off')); end
-
-        if g < p.d0,              c = [0.9 0 0];  aviso = '   ¡DEMASIADO CERCA! (gap < d_0)';
-        elseif g < hist.d_des(k), c = [1 0.5 0];  aviso = '   gap < d_{des}';
-        else,                     c = [0 0.6 0];  aviso = '';
-        end
-        if g < largo, aviso = '   ¡COLISIÓN!'; end
-        set(gapLin, 'XData', [Xe+p.ld+0.3, Xl-p.lt-0.3], 'Color', c);
-
-        set(vE, 'XData', hist.t(1:k), 'YData', hist.vx(1:k)*3.6);
-        set(gE, 'XData', hist.t(1:k), 'YData', hist.gap(1:k));
-        set(gP, 'XData', hist.t(k),   'YData', g, 'MarkerFaceColor', c);
-
-        if seguir
-            camtarget(ax, [(Xe+Xl)/2 0 0.3]);
-            campos(ax, [Xe-15, -9, 6]);
-            camva(ax, 45);
-        end
-        title(ax, {sprintf('t = %.1f s   ego %.0f km/h   líder %.0f km/h   F_x = %.0f N%s', ...
-                   hist.t(k), hist.vx(k)*3.6, hist.vl(k)*3.6, hist.Fx(k), aviso), ...
-                   sprintf('gap = %.1f m   deseada = %.1f m   error = %+.1f m', ...
-                   g, hist.d_des(k), g - hist.d_des(k))});
-        drawnow;
-        if ~isempty(gif)
-            exportgraphics(fig, gif, 'Append', k ~= idx(1));
-        else
-            pause(paso*(hist.t(2)-hist.t(1)));
-        end
+    %% Escena: carretera recta de dos carriles
+    [fig, ax] = av2_escena('E4 · ACC v2', op.resolucion, op);
+    Xmax = max(hist.Xl) + 40;  W = 3.6;
+    av2_cesped(ax, [-40 Xmax+80], [-60 60], 10);
+    av2_cinta(ax, [-30 W; Xmax W], [-30 -W; Xmax -W], 0, T.asfalto);
+    av2_cinta(ax, [-30 W-0.25; Xmax W-0.25], [-30 W-0.40; Xmax W-0.40], 0.004, T.linea);     % bordes
+    av2_cinta(ax, [-30 -W+0.40; Xmax -W+0.40], [-30 -W+0.25; Xmax -W+0.25], 0.004, T.linea);
+    for x = -30:12:Xmax-6                                                               % eje discontinuo
+        av2_cinta(ax, [x 0.07; x+5 0.07], [x -0.07; x+5 -0.07], 0.004, T.linea);
     end
-    if ~isempty(gif) || ~isvalid(fig), return; end
-    pause(1);
+    xb = 0:50:Xmax;                                                                     % hitos
+    av2_conos(ax, [xb' (W+1.2)*ones(numel(xb),1)], T.naranja, 'grande');
+    for x = 100:100:Xmax-20
+        text(x, W+2.5, 1.2, sprintf(' %d m ', x), 'Parent', ax, 'Color', [1 1 1], ...
+             'BackgroundColor', [0.1 0.1 0.12], 'FontWeight', 'bold', 'HorizontalAlignment', 'center');
     end
+    set(ax, 'XLim', [-40 Xmax+80], 'YLim', [-60 60], 'ZLim', [-1 40]);
+    yC = -W/2;                                                                          % carril derecho
+    hGap = patch('Parent', ax, 'XData', NaN(1,4), 'YData', yC + [-0.6 -0.6 0.6 0.6], 'ZData', 0.006*ones(1,4), ...
+                 'FaceColor', T.ok, 'FaceAlpha', 0.55, 'EdgeColor', 'none', 'FaceLighting', 'none');
+    hDes = patch('Parent', ax, 'XData', NaN(1,4), 'YData', yC + [-1.5 -1.5 1.5 1.5], 'ZData', 0.009*ones(1,4), ...
+                 'FaceColor', T.fantasma, 'EdgeColor', 'none', 'FaceLighting', 'none');
+    hTxt = text(NaN, NaN, NaN, '', 'Parent', ax, 'Color', [1 1 1], 'FontWeight', 'bold', ...
+                'HorizontalAlignment', 'center', 'BackgroundColor', [0 0 0]);
+    ego = av2_coche(ax, p, T.coche1);
+    lid = av2_coche(ax, p, T.coche2);
+
+    %% HUD
+    S.cab = av2_cabecera(fig, op.titulo, op.subtitulo, [0.012 0.85 0.56 0.135]);
+    vmax = 10*ceil(max([hist.vx hist.vl])*3.6*1.15/10);
+    S.dri = av2_hudConduccion(fig, [0.012 0.02 0.34 0.25], vmax, 0.5);
+    refV = struct('y', p.v_set*3.6, 'color', [0.75 0.75 0.75], 'txt', 'v_{set}', 'estilo', ':');
+    S.sv = av2_serie(fig, [0.70 0.43 0.288 0.40], 'VELOCIDADES', 'v [km/h]', hist.t, ...
+                     {hist.vx*3.6, hist.vl*3.6}, [T.coche1; T.coche2], refV);
+    refG = struct('y', p.d0, 'color', T.peligro, 'txt', 'd_0', 'estilo', '--');
+    S.sg = av2_serie(fig, [0.70 0.02 0.288 0.40], 'SEPARACIÓN: REAL vs DESEADA', 'distancia [m]', hist.t, ...
+                     {hist.gap, hist.d_des}, [T.acento; T.fantasma], refG);
+    if op.leyenda
+        it = {T.coche1, 'ego: tu coche con ACC', 'coche'; T.coche2, 'líder (perfil liderVel)', 'coche'; ...
+              T.ok, 'separación \geq d_{des}', 'linea'; T.aviso, 'd_0 \leq separación < d_{des}', 'linea'; ...
+              T.peligro, 'separación < d_0', 'linea'; T.fantasma, 'posición deseada (X_{líder} - d_{des})', 'linea'};
+        av2_leyenda(fig, it);
+    end
+    S.avi = av2_aviso(fig);
+
+    S.ax = ax;  S.op = op;  S.h = hist;  S.D = D;  S.ego = ego;  S.lid = lid;  S.aL = aL;  S.Xdes = Xdes;
+    S.hGap = hGap;  S.hDes = hDes;  S.hTxt = hTxt;  S.yC = yC;  S.p = p;  S.cam = [];  S.kprev = 1;
+    S.escena.centro = [Xmax/2 0];  S.escena.radio = Xmax/2;
+    av2_reproducir(fig, hist.t, S, @dibujar, op);
 end
 
-function [tf, luz] = crearCoche(ax, p, color, alfa)
-% Caja en ejes del vehículo, origen en el CG, x hacia delante.
-    ancho = 1.4; alto = 0.5;
-    xs = [-(p.lt + 0.3), p.ld + 0.3];  ys = [-ancho/2, ancho/2];  zs = [0, alto];
-    [Xc, Yc, Zc] = ndgrid(xs, ys, zs);
-    F = [1 2 4 3; 5 6 8 7; 1 2 6 5; 3 4 8 7; 1 3 7 5; 2 4 8 6];
-    tf = hgtransform('Parent', ax);
-    patch('Vertices', [Xc(:) Yc(:) Zc(:)], 'Faces', F, 'FaceColor', color, 'FaceAlpha', alfa, 'Parent', tf);
-    line([p.ld+0.3, p.ld+1.0], [0 0], [alto alto], 'Color','k', 'LineWidth', 3, 'Parent', tf);
-    xb = xs(1) - 0.02;
-    luz = patch([xb xb xb xb], [-0.7 0.7 0.7 -0.7], [0.1 0.1 alto+0.35 alto+0.35], [1 0 0], ...
-                'EdgeColor',[1 0.9 0.9], 'LineWidth', 2, 'Parent', tf, 'Visible','off');   % sobresale para verse desde arriba
-end
-
-function out = ternario(c, a, b)
-    if c, out = a; else, out = b; end
+%% ---------------------------------------------------------------------------------------------
+function S = dibujar(S, k, dtSim)
+    h = S.h;  D = S.D;  p = S.p;  T = av2_tema();
+    kp = S.kprev;  S.kprev = k;
+    S.ego = av2_moverCoche(S.ego, h.Xe(k), S.yC, 0, 0, h.Xe(k) - h.Xe(kp), D.freno(k) > 0.02, ...
+                           av2_colorAssi('conduciendo', h.t(k)));
+    S.lid = av2_moverCoche(S.lid, h.Xl(k), S.yC, 0, 0, h.Xl(k) - h.Xl(kp), S.aL(k) < -0.5, []);
+    g = h.gap(k);
+    if g >= h.d_des(k), c = T.ok; est = 'distancia OK';
+    elseif g >= p.d0, c = T.aviso; est = 'más cerca de lo deseado';
+    else, c = T.peligro; est = '¡por debajo de d_0!'; end
+    xa = h.Xe(k) + 1.9;  xb = h.Xl(k) - 1.3;                 % de morro del ego a trasera del líder
+    set(S.hGap, 'XData', [xa xb xb xa], 'FaceColor', c);
+    set(S.hDes, 'XData', S.Xdes(k) + [-0.2 0.2 0.2 -0.2]);
+    set(S.hTxt, 'Position', [(h.Xe(k) + h.Xl(k))/2, S.yC, 1.6], 'String', sprintf(' %.1f m ', g), 'BackgroundColor', 0.6*c);
+    av2_actConduccion(S.dri, h.vx(k)*3.6, D.acel(k), D.freno(k), 0);
+    av2_actSerie(S.sv, k);  av2_actSerie(S.sg, k);
+    av2_actCabecera(S.cab, h.t(k), sprintf(['\\color[rgb]{%.2f %.2f %.2f}\\bullet ego %.0f km/h  ' ...
+        '\\color[rgb]{%.2f %.2f %.2f}\\bullet líder %.0f km/h  \\color[rgb]{%.2f %.2f %.2f}gap %.1f m (deseado %.1f) · %s'], ...
+        T.coche1, h.vx(k)*3.6, T.coche2, h.vl(k)*3.6, T.textoSec, g, h.d_des(k), est));
+    if g <= 0
+        av2_actAviso(S.avi, '¡COLISIÓN!', [0.75 0.05 0.05]);
+    elseif S.aL(k) < -0.5
+        av2_actAviso(S.avi, 'EL LÍDER FRENA', [0.70 0.35 0.0]);
+    else
+        av2_actAviso(S.avi, '');
+    end
+    if strcmp(S.op.camara, 'tv')
+        % encuadre de los dos coches: la cámara se aleja cuando crece la separación
+        d = max(g, 8);  xm = (h.Xe(k) + h.Xl(k))/2;
+        set(S.ax, 'CameraPosition', [h.Xe(k) - 5 - 0.25*d, S.yC - 5 - 0.32*d, 2.5 + 0.22*d], ...
+                  'CameraTarget', [xm, S.yC, 0.3], 'CameraViewAngle', 38, 'CameraUpVector', [0 0 1]);
+    else
+        S.cam = av2_camara(S.ax, S.op.camara, h.Xe(k), S.yC, 0, S.cam, dtSim, S.escena);
+    end
 end

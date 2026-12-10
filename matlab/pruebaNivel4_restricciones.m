@@ -1,10 +1,8 @@
-% PRUEBANIVEL4_RESTRICCIONES  Qué cambia al meter las restricciones en el QP.
-% Caso: coche MUY desviado (1 m a la izquierda), 9 m/s, en recta.
-% Se compara:
-%   (A) MPC sin restricciones y luego saturar delta (lo que hace tu LQR)
-%   (B) MPC con |delta| <= delta_max y |d delta| <= ddmax*Ts DENTRO del QP
-% Lo importante no es solo delta_0: es que (B) REPLANIFICA el resto del plan
-% sabiendo que no puede girar más, y (A) no.
+% PRUEBANIVEL4_RESTRICCIONES  Qué cambia al meter los límites dentro del QP.
+% Caso: coche desviado 1 m a la izquierda, a 9 m/s, en recta.
+% (A) MPC sin restricciones y después saturo (como el LQR).
+% (B) MPC con los límites de volante dentro del QP.
+% Lo importante es que (B) replanifica todo el plan sabiendo que no puede girar más.
 
 parametrosMPC;
 Ts = 0.05;  N = 20;  v = 9;

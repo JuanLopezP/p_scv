@@ -1,7 +1,6 @@
 function [delta, mem] = controlLateralLQRsimple(est, path, p, mem)
-% (Variante de comparación, 23-11-2026. Necesita dlqr: Control System Toolbox o pkg control de Octave.)
-% Version minima: K fija (calculada a v_set), Euler, errores de errorLateral,
-% sin curvatura ni prealimentacion.
+% Variante de comparación (23-11). Necesita dlqr (Control System Toolbox).
+% K fija a v_set con Euler, errores en la pista interpolada y prealimentación.
     if ~isfield(mem,'K')
         vx = p.v_set; m=p.m; Iz=p.Iz; ld=p.ld; lt=p.lt; Cd=p.Cad; Ct=p.Cat;
         A = [0 1 0 0;

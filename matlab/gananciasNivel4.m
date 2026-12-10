@@ -1,7 +1,6 @@
-% GANANCIASNIVEL4  Nivel 4: gain scheduling. ¿Cuánto cambia K con la velocidad?
-% Calcula la tabla K(v) y Gff(v) que usa el LQR final (controlLateralLQR) y
-% la dibuja. Marca la banda de velocidades que se ve en E3.
-% Usa: parametrosLQR, tablaGananciasLQR (-> modeloErrores, calcularLQR).
+% GANANCIASNIVEL4  Nivel 4: cuánto cambia K con la velocidad.
+% Calculo la tabla K(v) y Gff(v) del LQR final y la dibujo, marcando las
+% velocidades que se ven en E3.
 
 if ~exist('p','var') || ~isfield(p,'Cad'), parametrosLQR; end
 tb = tablaGananciasLQR(p);

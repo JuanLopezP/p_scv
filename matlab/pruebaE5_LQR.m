@@ -1,5 +1,4 @@
-% PRUEBAE5_LQR  E5 completo (EKF + obstáculo + frenado TTC) con PP, Stanley y
-% LQR, este último con R normal (Bryson) y "menos obediente" (R x 1000).
+% PRUEBAE5_LQR  E5 completo con PP, Stanley y LQR (R normal y R x1000).
 % Parámetros: los de la sección E5 del livescript.
 parametrosLQR;
 p.d0 = 6; p.h = 1.5; p.Kv = 1.5; p.Kg = 0.4; p.Kd = 1.0; p.jerk_max = 30;

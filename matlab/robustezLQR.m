@@ -1,11 +1,8 @@
-% ROBUSTEZLQR  Paso 2 del cierre: ¿aguanta el LQR si el coche real no es
-% exactamente como el modelo con el que se diseñó?
-% El controlador usa siempre los parámetros NOMINALES (p). La planta
-% (pasoDinamico) usa parámetros alterados. PP y Stanley se prueban igual
-% como referencia (no usan modelo, pero la planta les cambia igual).
-% Casos: nominal; rigidez de deriva C_ad y C_at x0,8 y x1,2; masa e inercia
-% x1,2 (piloto/lastre); agarre mu x0,8 (pista peor).
-% Salidas: figuras_robustez/RB1_emax.png, RB2_ey_8ms_LQR.png, tabla_robustez.md
+% ROBUSTEZLQR  Aguanta el LQR si el coche real no es como el modelo?
+% El controlador usa los parámetros nominales y la planta los alterados.
+% Casos: nominal, rigideces x0,8 y x1,2, masa e inercia x1,2 y agarre x0,8.
+% PP y Stanley se prueban igual como referencia.
+% Guarda en figuras_robustez/ RB1, RB2 y tabla_robustez.md.
 
 if ~exist('p','var') || ~isfield(p,'Cad'), parametrosLQR; end
 carpeta = 'figuras_robustez';  if ~exist(carpeta,'dir'), mkdir(carpeta); end

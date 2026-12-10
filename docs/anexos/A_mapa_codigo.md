@@ -178,7 +178,7 @@ controlLateral (caso 4)
 | Archivo | Qué hace |
 |---|---|
 | `controlLateralMPC.m` | **El MPC final.** Ciclo completo con la interfaz `(est, path, p, mem)`. Todos los parámetros en `p.mpc.*` son opcionales (valores por defecto en `opcionesMPC`, al final del archivo). Guarda en `mem` el tiempo de cálculo de cada llamada |
-| `resolverQP.m` | Único archivo que depende de un toolbox: `quadprog` (MATLAB) → `qp` (Octave) → si no hay ninguno o el QP falla, solución sin restricciones `−H\f` y saturación |
+| `resolverQP.m` | Único archivo que depende de un toolbox: `quadprog` → si no está o el QP falla, solución sin restricciones `−H\f` y saturación |
 | `parametrosMPC.m` | Los parámetros de `proyecto_scv.mlx` + bloque `p.mpc` (Ts = 0,05 s, N = 20, Q, R, S, Δδ_max, restricciones, agarre, solver) |
 | `verPistaYCurvatura.m` | Ayuda para leer la figura del nivel 1: pista en planta y `kappa(s)` con las mismas marcas de distancia y los puntos del horizonte |
 
@@ -219,4 +219,4 @@ Opciones útiles de `p.mpc`: `restricciones` (true/false), `usar_agarre` (restri
 ## Requisitos
 
 - MATLAB. **Control System Toolbox** (`dlqr`) para los niveles 0–2 del LQR y para la comparación de `riccatiNivel3`. Los niveles 3–4 no la necesitan.
-- **Optimization Toolbox** (`quadprog`) para el MPC con restricciones (niveles 4–5). Sin ella, `resolverQP` cae a `qp` (Octave) o a la solución sin restricciones + saturación.
+- **Optimization Toolbox** (`quadprog`) para el MPC con restricciones (niveles 4–5). Sin ella, `resolverQP` usa la solución sin restricciones + saturación.

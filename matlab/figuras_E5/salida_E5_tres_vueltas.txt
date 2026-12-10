@@ -1,0 +1,30 @@
+aj = [NaN NaN; histV.ajustes];
+for v = 1:numel(histV.dur)
+    m = histV.vuelta == v;
+    fprintf('Vuelta %d | %6.2f s | v máx %5.1f | e real medio %4.2f / máx %4.2f m | e estimado medio %4.2f | eta %4.2f v_max %4.1f\n', ...
+        v, histV.dur(v), max(histV.vx(m)), mean(abs(histV.ect(m))), max(abs(histV.ect(m))), histV.eMedEst(v), aj(v,1), aj(v,2));
+end
+Vuelta 1 |  34.55 s | v máx   6.7 | e real medio 0.15 / máx 0.60 m | e estimado medio 0.22 | eta  NaN v_max  NaN
+Vuelta 2 |  20.09 s | v máx  11.5 | e real medio 0.26 / máx 1.02 m | e estimado medio 0.29 | eta 0.70 v_max 11.0
+Vuelta 3 |  16.33 s | v máx  14.3 | e real medio 0.29 / máx 1.10 m | e estimado medio 0.36 | eta 0.70 v_max 14.0
+fprintf('Ref. path conocido, ajustes E5: %.2f s | ajustes vuelta 3: %.2f s\n', histRef.dur(2), histRef3.dur(2));
+Ref. path conocido, ajustes E5: 19.66 s | ajustes vuelta 3: 16.11 s
+dm = arrayfun(@(i) abs(errorLateral(histV.mapa(i,1), histV.mapa(i,2), centro)), 1:size(histV.mapa,1));
+fprintf('Mapa frente a la línea central: medio %.2f m | máx %.2f m\n', mean(dm), max(dm));
+Mapa frente a la línea central: medio 0.07 m | máx 0.29 m
+diary off
+aj = [NaN NaN; histV.ajustes];
+for v = 1:numel(histV.dur)
+    m = histV.vuelta == v;
+    fprintf('Vuelta %d | %6.2f s | v máx %5.1f | e real medio %4.2f / máx %4.2f m | e estimado medio %4.2f | eta %4.2f v_max %4.1f\n', ...
+        v, histV.dur(v), max(histV.vx(m)), mean(abs(histV.ect(m))), max(abs(histV.ect(m))), histV.eMedEst(v), aj(v,1), aj(v,2));
+end
+Vuelta 1 |  34.55 s | v máx   6.7 | e real medio 0.15 / máx 0.60 m | e estimado medio 0.22 | eta  NaN v_max  NaN
+Vuelta 2 |  20.09 s | v máx  11.5 | e real medio 0.26 / máx 1.02 m | e estimado medio 0.29 | eta 0.70 v_max 11.0
+Vuelta 3 |  16.33 s | v máx  14.3 | e real medio 0.29 / máx 1.10 m | e estimado medio 0.36 | eta 0.70 v_max 14.0
+fprintf('Ref. path conocido, ajustes E5: %.2f s | ajustes vuelta 3: %.2f s\n', histRef.dur(2), histRef3.dur(2));
+Ref. path conocido, ajustes E5: 19.66 s | ajustes vuelta 3: 16.11 s
+dm = arrayfun(@(i) abs(errorLateral(histV.mapa(i,1), histV.mapa(i,2), centro)), 1:size(histV.mapa,1));
+fprintf('Mapa frente a la línea central: medio %.2f m | máx %.2f m\n', mean(dm), max(dm));
+Mapa frente a la línea central: medio 0.07 m | máx 0.29 m
+diary off

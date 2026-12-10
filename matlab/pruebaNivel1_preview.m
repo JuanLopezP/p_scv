@@ -1,6 +1,5 @@
-% PRUEBANIVEL1_PREVIEW  Comprueba previewCurvatura: las kappa_i del horizonte
-% deben caer EXACTAMENTE sobre la curva kappa(s) de la pista, también al
-% cruzar la línea de meta (pista cerrada).
+% PRUEBANIVEL1_PREVIEW  Compruebo previewCurvatura: los puntos del horizonte
+% tienen que caer sobre la curva kappa(s), también al cruzar la meta.
 
 parametrosMPC;
 centro = generarPista(3.0);

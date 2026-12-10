@@ -54,11 +54,11 @@ Se utiliza un modelo simplificado: es igual que la planta `pasoDinamico`, pero l
 | Amplitud de δ | $a_y$ máx. | Error en $r$ |
 |---|---|---|
 | 0,02 rad | 0,08 g | 0,3 % |
-| 0,45 rad | 1,40 g (satura) | 35 % |
+| 0,45 rad | 1,42 g (satura) | 37 % |
 
 ![Validación del modelo](figuras/validacion_modelo.png)
 
-El modelo es casi exacto mientras el neumático es lineal, y llega a errores de hasta un 35 % cuando satura. En la pista eso pasa en la curva más cerrada. El ajuste de ganancias (N4) corrige la hipótesis de velocidad constante, pero no la saturación.
+El modelo es casi exacto mientras el neumático es lineal, y llega a errores de hasta un 37 % cuando satura. En la pista eso pasa en la curva más cerrada. El ajuste de ganancias (N4) corrige la hipótesis de velocidad constante, pero no la saturación.
 
 > Fuentes: Tema 2.2, diap. 28 (bicicleta lineal); Rajamani (2012), cap. 2, §2.3 y §2.5 (externa). Desarrollo completo de la deducción: [`anexos/B_apuntes_estudio.md`](anexos/B_apuntes_estudio.md) §3.
 
@@ -69,5 +69,6 @@ El modelo es casi exacto mientras el neumático es lineal, y llega a errores de 
 | [04a](04a_pure_pursuit_y_stanley.md) | Línea base geométrica: Pure Pursuit y Stanley |
 | [04b](04b_lqr_por_niveles.md) | LQR, niveles N0 → N4 |
 | [04c](04c_mpc_por_niveles.md) | MPC, niveles 1 → 4 |
+| [04d](04d_perfil_velocidad.md) | Perfil de velocidad (control longitudinal) y E5 a tres vueltas |
 
 Plantilla y convenciones de estos documentos: [README de docs](README.md).

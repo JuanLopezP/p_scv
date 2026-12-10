@@ -1,12 +1,8 @@
-% PRUEBANIVEL3_MPCVSLQR  Prueba de cordura del MPC SIN restricciones.
-% Teoría: con S = 0, coste terminal P = el de Riccati y curvatura CONSTANTE
-% en todo el horizonte, el primer movimiento del MPC es EXACTAMENTE el LQR
-% con prealimentación:   delta_0 = us*kappa - K (x0 - xs*kappa)
-% (el coste terminal P "resume" el resto del horizonte infinito).
-% Si la curvatura CAMBIA dentro del horizonte, el MPC ya no coincide: es la
-% previsión (anticipación) que el LQR no tiene. Caso 3: el coche va
-% perfecto por una recta; el LQR no hace nada (delta = 0) y el MPC ya
-% empieza a girar porque 've' la curva que viene.
+% PRUEBANIVEL3_MPCVSLQR  Compruebo el MPC sin restricciones frente al LQR.
+% Con S = 0, coste terminal de Riccati y curvatura constante, el primer volante
+% del MPC tiene que ser igual al del LQR con prealimentación.
+% Si la curvatura cambia dentro del horizonte ya no coincide. Esa diferencia es
+% la anticipación: en recta antes de una curva el LQR no gira y el MPC sí.
 
 parametrosMPC;
 Ts = 0.05;  N = 20;  v = 9;

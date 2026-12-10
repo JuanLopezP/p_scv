@@ -1,6 +1,6 @@
 function [Ad, Bd, Q, R] = modeloEuler(p)
-% Modelo en errores (apuntes §3.3) a v_x = v_set, discretizado con Euler
-% (Ad = I + A*dt, Bd = B*dt), y pesos de Bryson. Lo usan los niveles 0-3.
+% Modelo en errores a vx = v_set, discretizado con Euler, y pesos de Bryson.
+% Lo usan los niveles 0 a 3.
     vx = p.v_set; m=p.m; Iz=p.Iz; ld=p.ld; lt=p.lt; Cd=p.Cad; Ct=p.Cat;
     A = [0 1 0 0;
          0 -(Cd+Ct)/(m*vx) (Cd+Ct)/m (-Cd*ld+Ct*lt)/(m*vx);

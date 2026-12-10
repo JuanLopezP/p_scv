@@ -1,13 +1,8 @@
 function hist = simularE3_perfil(z0, p, centro, dt)
-% SIMULARE3_PERFIL  Autocross (E3) con PERFIL DE VELOCIDAD en vez de v_set fijo.
-%   Copia de simularE3 (misma entrada y salida) con UN cambio: la consigna del
-%   PI ya no es p.v_set, sino la del perfil en el punto donde está el coche.
-%   Además registra v_ref, Fx, delta y a_y para las gráficas.
-%
+% SIMULARE3_PERFIL  E3 (autocross) con perfil de velocidad.
 %   hist = simularE3_perfil(z0, p, centro, dt)
-%
-%   Ajustes opcionales: p.perfil.* (ver perfilVelocidad) y p.perfil.t_ant
-%   (anticipación de la consulta, ver velocidadPerfil).
+% Es simularE3 con un solo cambio: la consigna del PI sale del perfil y no de p.v_set.
+% Además guardo v_ref, Fx, delta y a_y para las gráficas.
     perfil = perfilVelocidad(centro, p);             % UNA vez, antes de correr
     t_ant = 0.4;
     if isfield(p,'perfil') && isfield(p.perfil,'t_ant'), t_ant = p.perfil.t_ant; end
@@ -22,9 +17,9 @@ function hist = simularE3_perfil(z0, p, centro, dt)
     ctrl.Kp = p.Kp_v;  ctrl.Ki = p.Ki_v;
     for k = 1:Nmax
         est.X=z(1); est.Y=z(2); est.psi=z(3); est.vx=z(4); est.vy=z(5); est.r=z(6);
-        % Control lateral (el que elija p.elegir_modelo)
+        % Control lateral (el de p.elegir_modelo)
         [delta, mem_lat] = controlLateral(est, centro, p, mem_lat);
-        % >>> ÚNICO CAMBIO respecto a simularE3: consigna desde el perfil
+        % ÚNICO CAMBIO: consigna desde el perfil
         [v_ref, s0] = velocidadPerfil(perfil, z(1), z(2), z(4), t_ant);
         [Fx, e_int] = controlVelocidadSimple(v_ref, z(4), e_int, dt, ctrl, p);
         % Planta (sin cambios)

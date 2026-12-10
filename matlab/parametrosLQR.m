@@ -1,6 +1,5 @@
 % PARAMETROSLQR  Parámetros para probar el LQR fuera del livescript.
-% Son los MISMOS valores que proyecto_scv.mlx (vehículo + bloque E3).
-% En el livescript basta con añadir el bloque "LQR" del final.
+% Son los mismos valores que proyecto_scv.mlx (vehículo + E3).
 
 p = struct();
 % Vehículo (proyecto_scv.mlx, "Parámetros del vehículo")
@@ -13,7 +12,7 @@ p.Ld0 = 2;  p.kLd = 0.3;  p.delta_max = 0.5;     % PP y tope de volante
 p.k_st = 5;  p.ks_st = 1;                         % Stanley
 p.v_set = 7;  p.dt = 0.002;  p.Kp_v = 800;  p.Ki_v = 200;
 
-% ---- LQR (bloque nuevo; todo opcional: si no está, se usan estos defectos)
+% ---- LQR (todo opcional, si no está se usan estos valores)
 p.elegir_modelo = 3;               % 1 PP, 2 Stanley, 3 LQR, 4 MPC
 p.lqr.Q = diag([1/0.10^2, 1/1.0^2, 1/0.10^2, 1/1.0^2]);   % Bryson
 p.lqr.R = 1/p.delta_max^2;
