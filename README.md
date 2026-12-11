@@ -29,7 +29,7 @@ p_scv/
 │   ├── figuras_*/       figuras y tablas que generan los ensayos de cierre
 │   └── videos/          vídeos de las pruebas (no se suben a git)
 ├── competicion/         versión de entrega: competicion_scv.mlx + los 29 .m que usa (MPC + perfil); ver competicion/README.md
-└── docs/                memoria (00–05), anexos y figuras; índice en docs/README.md
+└── docs/                memoria (01–05), anexos y figuras; índice en docs/README.md
 ```
 
 ## Mapa rápido de `matlab/`
@@ -115,10 +115,10 @@ La planta conserva la interfaz original `z_next = pasoDinamico(z, u, p, dt)`, co
 
 La carpeta [`competicion/`](competicion/) es la versión de entrega. Contiene solo lo necesario para correr E1–E5 con la configuración final (29 funciones + `competicion_scv.mlx`), sin animaciones, ensayos ni controladores alternativos. Detalle en **[competicion/README.md](competicion/README.md)**.
 
-- **Configuración:** planta `pasoDinamico` + control lateral **MPC** (`p.elegir_modelo = 4`) + **perfil de velocidad** en E3 y E5 (`simularE3_perfil`, `simularE5_perfil`). En E1, E2 y E4 no interviene el control lateral.
+- **Configuración:** planta `pasoDinamico` + control lateral **MPC** + **perfil de velocidad** en E3 y E5 (`simularE3_perfil`, `simularE5_perfil`). En E1, E2 y E4 no interviene el control lateral.
 - **Ejecutar:** carpeta actual `competicion/`, abrir `competicion_scv.mlx` y *Run All*. No hace falta `matlab/` en el path.
-- **Integración:** el perfil va en el simulador. Con los simuladores originales de las prácticas el coche corre a `p.v_set` constante (ver la tabla de compatibilidad de arriba).
-- Los `.m` son copias idénticas de los de `matlab/`. Si se cambia uno allí, hay que volver a copiarlo.
+- **Integración en otro simulador:** cómo llamar al MPC, qué parámetros necesita, cómo añadir el perfil y qué cambia respecto a las funciones de las prácticas, en [competicion/README.md §3](competicion/README.md#3-cómo-meter-este-modelo-en-otro-simulador). Sin el perfil, el coche corre a `p.v_set` constante.
+- Los `.m` son copias idénticas de los de `matlab/` (salvo `controlLateral.m`, que solo llama al MPC). Si se cambia uno allí, hay que volver a copiarlo.
 
 ## Licencia
 

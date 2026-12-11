@@ -60,7 +60,7 @@ Se utiliza un modelo simplificado: es igual que la planta `pasoDinamico`, pero l
 
 El modelo es casi exacto mientras el neumático es lineal, y llega a errores de hasta un 37 % cuando satura. En la pista eso pasa en la curva más cerrada. El ajuste de ganancias (N4) corrige la hipótesis de velocidad constante, pero no la saturación.
 
-> Fuentes: Tema 2.2, diap. 28 (bicicleta lineal); Rajamani (2012), cap. 2, §2.3 y §2.5 (externa). Desarrollo completo de la deducción: [`anexos/B_apuntes_estudio.md`](anexos/B_apuntes_estudio.md) §3.
+> Fuentes: Tema 2.2, diap. 28 (bicicleta lineal); Rajamani (2012), cap. 2, §2.3 y §2.5 (externa). Desarrollo completo de la deducción: [Anexo B](anexos/B_deduccion_modelo_errores.md).
 
 ## 2. Controladores implementados
 

@@ -25,7 +25,7 @@
 Lista completa, con el nombre de cada variable en el código: [nomenclatura](nomenclatura.md).
 </details>
 
-> Fuente de los resultados: `pruebaNivel1_preview.m` … `pruebaNivel4_restricciones.m` y `pruebaMPC_E3.m` (salidas en `matlab/figuras_MPC/`). Teoría: [`anexos/B_apuntes_estudio.md`](anexos/B_apuntes_estudio.md).
+> Fuente de los resultados: `pruebaNivel1_preview.m` … `pruebaNivel4_restricciones.m` y `pruebaMPC_E3.m` (salidas en `matlab/figuras_MPC/`). Modelo que usa el MPC: [Anexo B](anexos/B_deduccion_modelo_errores.md).
 
 
 ## 1. Qué es el MPC y qué añade al LQR
