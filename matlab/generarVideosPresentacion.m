@@ -14,7 +14,7 @@ aqui = fileparts(mfilename('fullpath'));
 addpath(aqui);
 salida = fullfile(aqui, 'videos');  if ~exist(salida, 'dir'), mkdir(salida); end
 hacer = struct('E1', true, 'E2', true, 'E3', true, 'E4', true, 'E5', true, 'portada', true);
-res = [1280 720];          % sube a [1920 1080] si tu pantalla lo permite (ver LEEME)
+res = [1280 720];          % sube a [1920 1080] si la pantalla lo permite (ver LEEME)
 
 %% Parámetros del vehículo (proyecto_scv.mlx)
 p = struct();

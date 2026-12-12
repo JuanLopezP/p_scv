@@ -10,9 +10,9 @@ En conjunto, la asignatura combina conocimientos de automoción, control automá
 
 ### Qué se ha hecho en este proyecto
 
-Partiendo de la planta `pasoDinamico` (modelo de bicicleta de la Práctica 2), el proyecto se centra en el **control lateral** del monoplaza:
+Partiendo de la planta `pasoDinamico` (modelo de bicicleta proporcionado en la Práctica 2 de la asignatura), el proyecto se centra en el análisis y la experimentación de los diferentes **controladores laterales** disponibles para el monoplaza de la competición FS Driverless:
 
-1. **Pure Pursuit y Stanley** (los controladores geométricos de la P4) como punto de partida.
+1. **Pure Pursuit y Stanley**: dos controladores geométricos como punto de partida (PP dado en la P4).
 2. **LQR por niveles (N0–N4)**: de una K fija a un LQR con prealimentación por curvatura y *gain scheduling* K(v).
 3. **MPC por niveles**: previsión de curvatura, predicción, QP y restricciones de volante.
 4. **Perfil de velocidad**: la consigna del control longitudinal sale de la curvatura de la pista en lugar de ser constante.
@@ -25,22 +25,25 @@ Partiendo de la planta `pasoDinamico` (modelo de bicicleta de la Práctica 2), e
 ```
 p_scv/
 ├── matlab/              código (planta, controladores, simuladores, ensayos) + proyecto_scv.mlx
-│   ├── animacion/       piezas comunes de las animaciones (av2_*)
-│   ├── figuras_*/       figuras y tablas que generan los ensayos de cierre
+│   ├── animacion/       piezas comunes de las animaciones
+│   ├── figuras_*/       figuras y tablas que generan los ensayos 
 │   └── videos/          vídeos de las pruebas (no se suben a git)
-├── competicion/         versión de entrega: competicion_scv.mlx + los 29 .m que usa (MPC + perfil); ver competicion/README.md
-└── docs/                memoria (01–05), anexos y figuras; índice en docs/README.md
+├── competicion/         versión optimizada para competición. (ver competicion/README.md)
+└── docs/                memoria (01–05), anexos, figuras y referencias; índice en docs/README.md
 ```
 
 ## Mapa rápido de `matlab/`
 
-> Punto de entrada: **`proyecto_scv.mlx`** (parámetros del vehículo y una sección por prueba: E1–E5 y la ampliación de E5 a tres vueltas).
-> Explicación completa de cada archivo y de cada nivel: **[docs/anexos/A_mapa_codigo.md](docs/anexos/A_mapa_codigo.md)**.
+> Punto de entrada: **`proyecto_scv.mlx`** (parámetros del vehículo con una sección por prueba: E1–E5 y la ampliación de E5 a tres vueltas).
 
 ```
-simularEx ──▶ controlLateral (p.elegir_modelo) ──▶ u = [Fx; delta] ──▶ pasoDinamico
-    ▲                                                                       │
-    └──────────────────── z = [X, Y, psi, vx, vy, r] ◀──────────────────────┘
+En cada paso dt, el simulador (simularEx) hace:
+
+  ┌─▶ 1. estado z = [X, Y, psi, vx, vy, r]
+  │   2. controlLateral   → delta   (método según p.elegir_modelo)
+  │   3. control de vel.  → Fx
+  │   4. pasoDinamico(z, [Fx; delta]) → nuevo z
+  └────────────────────────────┘
 ```
 
 ```
@@ -100,7 +103,7 @@ PERFIL DE VELOCIDAD
 
 ---
 
-## Compatibilidad con el código del profesor
+## Compatibilidad con el código aportado por el profesor 
 
 La planta conserva la interfaz original `z_next = pasoDinamico(z, u, p, dt)`, con `z = [X, Y, psi, vx, vy, r]` y `u = [Fx, delta]`. Diferencias deliberadas respecto a las prácticas:
 
@@ -108,7 +111,7 @@ La planta conserva la interfaz original `z_next = pasoDinamico(z, u, p, dt)`, co
 |---|---|---|---|
 | `controlVelocidadSimple.m` | `(v_ref, vx, e_int, dt, p)`, ganancia en `p.Kp_v` | `(v_ref, vx, e_int, dt, ctrl, p)`, ganancias en `ctrl.Kp`, `ctrl.Ki` | PI con anti-windup (no integra con el actuador saturado). Un `simularE*` original que llame con 5 argumentos dará error: usar los `simularE*` de este repo. |
 | `simularE3_perfil.m`, `simularE5_perfil.m`, `simularE5_vueltas.m` | — (no existen) | Copias de `simularE3` / `simularE5` con la consigna de velocidad sacada del perfil | No se modifican los simuladores originales: los nuevos son archivos aparte con la misma planta y los mismos controladores. |
-| `animarE1.m` … `animarE5.m` | Animaciones de las prácticas | Reescritas; usan las piezas de `animacion/` | Las llamadas antiguas siguen funcionando (`av2_legado.m` traduce los argumentos). |
+| `animarE1.m` … `animarE5.m` | — (no existen en las prácticas) | Propias, hechas desde cero; usan las piezas de `animacion/` | Solo sirven para visualizar: no intervienen en la simulación. `av2_legado.m` acepta las llamadas de la primera versión. |
 | `simularE5.m` | `simularE4(z0, p, centro, obst, dt)` en la P5 | `simularE5` (misma lógica, con el selector `controlLateral` y más registro) | En el proyecto `simularE4` ya es el ACC de la P3. |
 
 ## Competición
@@ -117,13 +120,13 @@ La carpeta [`competicion/`](competicion/) es la versión de entrega. Contiene so
 
 - **Configuración:** planta `pasoDinamico` + control lateral **MPC** + **perfil de velocidad** en E3 y E5 (`simularE3_perfil`, `simularE5_perfil`). En E1, E2 y E4 no interviene el control lateral.
 - **Ejecutar:** carpeta actual `competicion/`, abrir `competicion_scv.mlx` y *Run All*. No hace falta `matlab/` en el path.
-- **Integración en otro simulador:** cómo llamar al MPC, qué parámetros necesita, cómo añadir el perfil y qué cambia respecto a las funciones de las prácticas, en [competicion/README.md §3](competicion/README.md#3-cómo-meter-este-modelo-en-otro-simulador). Sin el perfil, el coche corre a `p.v_set` constante.
+- **Para usar este coche en los simuladores de origen**: cómo llamar al MPC, qué parámetros necesita, cómo añadir el perfil y qué cambia respecto a las funciones de las prácticas, en [competicion/README.md §3](competicion/README.md#3-cómo-meter-este-modelo-en-otro-simulador). Si el simulador no incluye el perfil, el coche corre a `p.v_set` constante.
 - Los `.m` son copias idénticas de los de `matlab/` (salvo `controlLateral.m`, que solo llama al MPC). Si se cambia uno allí, hay que volver a copiarlo.
 
 ## Licencia
 
 - **Código** (`matlab/`, `competicion/`): [MIT](LICENSE).
 - **Documentación y figuras** (`docs/`, figuras y tablas generadas): [CC BY 4.0](LICENSE-docs).
-- **Excepción:** los archivos de código base proporcionados por el profesorado de la asignatura en las prácticas P1–P5 (p. ej. `pasoDinamico.m`, `pasoCinematico.m`, `simularE1–E5.m`, `animarE1–E5.m`, `generarPista.m`) se incluyen, con sus modificaciones, para poder ejecutar y evaluar el proyecto; sus partes originales pertenecen a sus autores y no quedan cubiertas por la licencia MIT.
+- **Excepción:** los archivos de código base proporcionados por el profesorado de la asignatura en las prácticas P1–P5 (p. ej. `pasoDinamico.m`, `pasoCinematico.m`, `simularE1–E5.m`, `generarPista.m`) se incluyen, con sus modificaciones, para poder ejecutar y evaluar el proyecto; sus partes originales pertenecen a sus autores y no quedan cubiertas por la licencia MIT.
 
 Si usas este trabajo, cítalo con los datos de [`CITATION.cff`](CITATION.cff).

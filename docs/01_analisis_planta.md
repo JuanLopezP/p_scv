@@ -43,13 +43,13 @@ Los objetivos de este documento son:
 
 ### 2.1. Descripción general
 
-La planta representa el modelo del sistema físico cuyo comportamiento queremos estudiar y controlar. Esta planta sirve de base para aplicar las diferentes acciones de control que nos permitirán ajustar y a la que acoplaremos el controlador.
+La planta representa el modelo del sistema físico cuyo comportamiento queremos estudiar y controlar. Es la base a la que se acoplan los controladores para ajustar su comportamiento.
 
 El sistema físico que estamos modelando es un monoplaza en el que partimos de un modelo considerablemente básico al que iremos añadiendo complementos que pueden hacer que se mejoren las capacidades o que se empeoren.
 
 La planta nos permite obtener el estado en el que se va a encontrar el vehículo en el instante siguiente de la simulación.
 
-Se nos proporciona dos modelos: 
+Se nos proporcionan dos modelos: 
 - Modelo cinemático, basado en relaciones geométricas para describir el movimiento lateral. 
 - Modelo dinámico, añade fuerzas laterales y las inercias del vehículo. 
 
@@ -94,7 +94,7 @@ $$
 | `Fx` | Fuerza longitudinal solicitada | N |
 | `delta` | Ángulo de dirección | rad |
 
-La entrada `Fx` se toma por simplicidad. No tomamos la posición del acelerador para evitar modelar como esto afecta a las revoluciones del motor y el par que este debe entregar. Tampoco tomamos el par entregado por el motor para evitar modelar subsistemas como, la relación de transmisión, el rendimiento, dinámica de rotación de las ruedas o la adherencia del neumático.
+La entrada `Fx` se toma por simplicidad. No tomamos la posición del acelerador para evitar modelar cómo esto afecta a las revoluciones del motor y el par que este debe entregar. Tampoco tomamos el par entregado por el motor para evitar modelar subsistemas como la relación de transmisión, el rendimiento, dinámica de rotación de las ruedas o la adherencia del neumático.
 
 La entrada `delta` representa el ángulo de dirección empleado en el modelo de bicicleta.
 
@@ -132,8 +132,8 @@ z_next
 ```
 
 con la misma estructura que el vector de estados:
-$$
 
+$$
 z_{k+1}=
 \begin{bmatrix}
 X_{k+1}\\
@@ -145,7 +145,7 @@ r_{k+1}
 \end{bmatrix}
 $$
 
-La salida nos da los valores de las variables de estado en el siguiente instante en base a como se encontraba y las entradas que están actuando sobre él. Repetir este cálculo durante el tiempo de simulación será lo que nos permita obtener las gráficas con el comportamiento del monoplaza.
+La salida nos da los valores de las variables de estado en el siguiente instante a partir de cómo se encontraba y las entradas que están actuando sobre él. Repetir este cálculo durante el tiempo de simulación será lo que nos permita obtener las gráficas con el comportamiento del monoplaza.
 
 ---
 
@@ -223,9 +223,9 @@ Hipótesis que se ven en estas ecuaciones: $F_{y,d}$ se suma sin multiplicar por
 
 ### 4.1. Ángulos de deriva
 
-El angulo de deriva $\alpha$ es el angulo entre hacia dónde apunta la rueda y hacia dónde se mueve realmente la zona que está en contacto con la superficie. 
+El ángulo de deriva $\alpha$ es el ángulo entre hacia dónde apunta la rueda y hacia dónde se mueve realmente la zona que está en contacto con la superficie. 
 
-¿Por qué ocurre? --> La goma se deforma en la huella de contacto, y esa deformación es la que genera la fuerza lateral. Si no tengo $ \alpha$ no tengo Fy. 
+¿Por qué ocurre? La goma se deforma en la huella de contacto, y esa deformación es la que genera la fuerza lateral. Si no tengo $ \alpha$ no tengo Fy. 
 
 Velocidad lateral del punto de contacto de cada eje, en ejes del vehículo:
 
@@ -373,7 +373,7 @@ Es el método más simple, pero solo funciona si $dt$ es mucho menor que la din�
 - Con $dt = 2$ ms: $|1 - 0{,}17| = 0{,}83$ → estable.
 - Con $T_s = 50$ ms: $|1 - 4{,}2| = 3{,}2$ → diverge.
 
-Por eso el LQR de los niveles N0–N3 discretiza su modelo con Euler al mismo $dt$ que la planta, pero el N4 y el MPC, que trabajan con $T_s = 50$ ms, usan la discretización exacta $A_d = e^{A\,T_s}$ (`expm` en MATLAB).
+Por eso el LQR de los niveles N0–N3 discretiza su modelo con Euler al mismo $dt$ que la planta, pero el MPC, que trabaja con $T_s = 50$ ms, usa la discretización exacta $A_d = e^{A\,T_s}$ (`expm` en MATLAB). El N4 también usa `expm`, pero con el mismo $dt$ = 2 ms que la planta.
 
 ## 6. Conclusiones
 

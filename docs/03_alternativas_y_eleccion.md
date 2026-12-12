@@ -11,7 +11,7 @@ Cada alternativa tiene una nota del 1 al 5 por criterio, multiplicada por su pes
 | Compatibilidad con la planta (×4) | ●●●●● | ●●●●● | ●●○○○ |
 | Aprendizaje (×4) | ●●●●● | ●●○○○ | ●●●●○ |
 | Bibliografía (×3) | ●●●●○ | ●●○○○ | ●●●●○ |
-| **Total (de 105)** | **97** ✅ | 74 | 56 |
+| **Total (de 105)** | **97** | 74 | 56 |
 
 - **Control lateral:** mejora E3 y E5 sin tocar la planta y permite pasar de PP y Stanley a LQR y MPC. No tiene un 5 en impacto porque no crea agarre (§2).
 - **Perfil de velocidad:** también mejora E3 sin tocar la planta, pero aporta poca teoría de control nueva. Documentado en [`04d`](04d_perfil_velocidad.md).

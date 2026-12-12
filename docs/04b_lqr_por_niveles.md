@@ -38,7 +38,7 @@ Lista completa, con el nombre de cada variable en el código: [nomenclatura](nom
 
 > Tabla de todos los niveles: [`figuras/tabla_niveles.md`](figuras/tabla_niveles.md).
 
-> El modelo interno (bicicleta en errores) está en [`04_modelo_propuesto.md`](04_modelo_propuesto.md) §1. La comparativa y el cierre del LQR, en [`06`](05_validacion_resultados.md) §1–2.
+> El modelo interno (bicicleta en errores) está en [`04_modelo_propuesto.md`](04_modelo_propuesto.md) §1. La comparativa y el cierre del LQR, en [`05`](05_validacion_resultados.md) §1–2.
 
 ## 0. Qué es el LQR y cómo lo uso
 
@@ -67,7 +67,7 @@ Se implementa en dos fases:
 
 ## 1. Nivel 0: LQR mínimo
 
-**Qué quería probar:** el LQR más sencillo posible, para ver qué falla y tener una base con la que comparar. Obtengo las $k$ con el modelo de bicicleta en errores del documento 05, con sus tres simplificaciones: ángulos pequeños, neumático lineal y velocidad constante. Mido dónde estoy respecto a la línea, tomo los cuatro errores, los junto y aplico la fórmula. Todavía sin el extra de la curvatura, solo errores y ganancias ($\delta_{ff} = 0$).
+**Qué quería probar:** el LQR más sencillo posible, para ver qué falla y tener una base con la que comparar. Obtengo las $k$ con el modelo de bicicleta en errores del documento 04 §1, con sus tres simplificaciones: ángulos pequeños, neumático lineal y velocidad constante. Mido dónde estoy respecto a la línea, tomo los cuatro errores, los junto y aplico la fórmula. Todavía sin el extra de la curvatura, solo errores y ganancias ($\delta_{ff} = 0$).
 
 **Cómo lo implementé:**
 

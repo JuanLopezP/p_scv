@@ -27,13 +27,13 @@ Lista completa, con el nombre de cada variable en el código: [nomenclatura](nom
 | Elemento | Valor | Origen |
 |---|---|---|
 | Planta | `pasoDinamico` (bicicleta dinámica, neumático lineal con saturación), sin modificar | P2 / P4 (base de la asignatura) |
-| Simulador | `simularE3` sin modificar | P4 (base de la asignatura) |
+| Simulador | `simularE3`; solo cambia la llamada al PI (`controlVelocidadSimple`, ver `01b` §4.5) | P4 (base de la asignatura) |
 | Pista | `generarPista(3.0)`: carril de 3 m de ancho | P4 (base de la asignatura) |
 | Paso de integración | `p.dt = 0.002` s | Live Script |
 | Control longitudinal | PI de velocidad (`p.Kp_v = 800`, `p.Ki_v = 200`), consigna constante `p.v_set` | P4 |
 | Estado inicial | Primer punto de la pista, orientado hacia el segundo, `vx = 0,5·v_set` | P4 |
 | Saturación de dirección | `p.delta_max = 0.5` rad (≈ 29°) | Elección propia |
-| Neumático | `p.mu_t = 1.5`, `Cad = 35000`, `Cat = 50000` N/rad | P2 |
+| Neumático | `p.mu_d = 1.425`, `p.mu_t = 1.5`, `Cad = 35000`, `Cat = 50000` N/rad | P2 |
 
 **Métrica.** `hist.ect` es el error lateral del **CG** respecto a la línea central (`errorLateral(z(1), z(2), centro)`, > 0 a la izquierda). Se dan su media en valor absoluto, su máximo en valor absoluto y el tiempo de vuelta.
 
@@ -109,12 +109,12 @@ $$
 - Me quedo con $k$ = 5 y $k_s$ = 1. Subir a $k$ = 8 mejora poco y no he probado cómo se comporta con ruido o retardos.
 
 **Por qué tiene estas limitaciones:**
-- **Supone que el neumático no deriva**, igual que el PP. A 10 m/s, en la horquilla, la aceleración lateral llega a 1,43 g, casi el límite que da $\mu$ = 1,5. El neumático satura y el coche gira menos de lo que la ley espera. El error crece, Stanley pide todavía más volante y el volante se va al tope.
+- **Supone que el neumático no deriva**, igual que el PP. A 10 m/s, en la horquilla, la aceleración lateral llega a 1,43 g, justo el límite del eje delantero ($\mu_d$ = 1,425), que es el que satura primero. El neumático satura y el coche gira menos de lo que la ley espera. El error crece, Stanley pide todavía más volante y el volante se va al tope.
 - **Lo que pensé al principio y era falso:** al contrario que el PP, Stanley corrige el error que tiene en ese momento y no se anticipa a la curva. Pensaba que por eso aparecía el pico. Sin embargo, si fuese así también se vería a otras velocidades, y no ocurre: de 7 a 9 m/s el pico de Stanley es más pequeño que el del PP (0,14 m frente a 0,60 m a 7 m/s). Por eso se descarta esta causa. El problema aparece solo cuando el neumático satura.
 
 ![Error lateral de Stanley a varias velocidades](figuras/ST_ey_delta_vs_v.png)
 
-Se observa como Stanley tiene un error positivo mucho menor que el PP porque no recorta en las curvas. En cambio, el error negativo (el coche abriéndose hacia fuera) aparece antes y es mayor que en el PP: −0,30 m a 9 m/s y −1,05 m a 10 m/s, frente a −0,08 y −0,27 m del PP. A 10 m/s los neumáticos saturan, el error crece y Stanley pide cada vez más volante hasta llegar al máximo de 0,5 rad, donde se queda pegado casi medio segundo. Justo después aparece el pico de error.
+Se observa cómo Stanley tiene un error positivo mucho menor que el PP porque no recorta en las curvas. En cambio, el error negativo (el coche abriéndose hacia fuera) aparece antes y es mayor que en el PP: −0,30 m a 9 m/s y −1,05 m a 10 m/s, frente a −0,08 y −0,27 m del PP. A 10 m/s los neumáticos saturan, el error crece y Stanley pide cada vez más volante hasta llegar al máximo de 0,5 rad, donde se queda pegado casi medio segundo. Justo después aparece el pico de error.
 
 ## 4. Comparación Pure Pursuit frente a Stanley
 

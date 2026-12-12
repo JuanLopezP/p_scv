@@ -7,9 +7,12 @@ Documento de referencia con la explicación de cada archivo MATLAB del proyecto,
 Todos los `.m` están en la misma carpeta (MATLAB los encuentra sin `addpath`). Para orientarse, piensa en el bucle que comparten todas las pruebas:
 
 ```
-simularEx (escenario) ──referencia──▶ controladores ──u = [Fx; delta]──▶ planta (pasoDinamico)
-        ▲                                                                       │
-        └────────────────── estado z = [X; Y; psi; vx; vy; r] ◀─────────────────┘
+En cada paso dt, el simulador (simularEx) hace:
+
+  ┌─▶ 1. estado z = [X; Y; psi; vx; vy; r]
+  │   2. controladores (con la referencia de la prueba) → u = [Fx; delta]
+  │   3. planta: pasoDinamico(z, u) → nuevo z
+  └────────────────────────────┘
 ```
 
 El **control lateral** entra siempre por el selector `controlLateral(est, path, p, mem)`, que elige el método con `p.elegir_modelo`:

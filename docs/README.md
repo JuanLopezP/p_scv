@@ -19,4 +19,4 @@ Memoria del proyecto en documentos cortos (≈ 5 min de lectura cada uno). El de
 
 Las figuras de estos documentos están en [`figuras/`](figuras/). Las que generan los scripts de cierre se enlazan desde `matlab/figuras_*`.
 
-**Convenciones:** E3 a 7–10 m/s; se descartan los 2 primeros segundos; error del CG medido con `errorLateral`. Se distingue siempre *resultado* de *opinión*.
+

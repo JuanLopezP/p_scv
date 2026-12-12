@@ -100,7 +100,7 @@ Una vez calculado, en cada paso de simulación `velocidadPerfil.m`:
 
 ## 3. Resultados en E3
 
-Ajustes finales (elegidos en el §4): $\eta$ = 0,85, $v_{max}$ = 25 m/s, $a_{fren}$ = 12 m/s², $t_{ant}$ = 0,4 s. Control lateral: MPC (funciona igual con los otros tres). Pista de 213 m, $\kappa_{max}$ = 0,199 1/m ($R$ = 5 m).
+Ajustes finales (elegidos en el §4): $\eta$ = 0,85, $v_{max}$ = 25 m/s, $a_{fren}$ = 12 m/s², $t_{ant}$ = 0,4 s. Control lateral: MPC (funciona igual con los otros tres). Pista de 213 m, $\kappa_{max}$ = 0,199 1/m tras suavizar ($R \approx$ 5 m; la curva exacta tiene $R$ = 4,9 m).
 
 ![Curvatura y perfil de velocidad](figuras/PV1_perfil.png)
 
@@ -119,8 +119,8 @@ La línea gris punteada es el paso 1 (solo el límite de curva). La azul es el p
 
 **Resultado:**
 - **La vuelta baja de 30,2 a 12,5 s** frente a 7 m/s fija (−59 %), y de 26,5 a 12,5 s frente a 8 m/s (−53 %).
-- **El error no empeora:** 3 cm de máximo, entre los de 7 y 8 m/s fijos.
-- **La aceleración lateral baja** respecto a 8 m/s fija (1,30 g frente a 1,41 g), porque en la horquilla voy a 7,7 m/s y no a 8.
+- **El error no empeora:** 2,2 cm de máximo, como a 7 m/s fija (2 cm) y menos que a 8 m/s fija (6 cm).
+- **La aceleración lateral baja** respecto a 8 m/s fija (1,27 g frente a 1,41 g), porque en la horquilla voy a 7,7 m/s y no a 8.
 
 ## 4. Pruebas y ajustes
 
@@ -156,7 +156,7 @@ En negrita, el valor base.
 
 **Qué elijo:** $v_{max}$ = 25 m/s y $a_{fren}$ = 12 m/s². Resultado: **12,51 s y 2,2 cm**.
 
-**E5 con perfil:** ya con los ajustes iniciales de E3 ($v_{max}$ = 16) el coche se sale, porque con el ruido del GPS no sabe exactamente dónde empieza la curva. Por eso en E5 uso ajustes más convservadores ($\eta$ = 0,7, $t_{ant}$ = 0,6 s, $v_{max}$ = 11 m/s).
+**E5 con perfil:** ya con los ajustes iniciales de E3 ($v_{max}$ = 16) el coche se sale, porque con el ruido del GPS no sabe exactamente dónde empieza la curva. Por eso en E5 uso ajustes más conservadores ($\eta$ = 0,7, $t_{ant}$ = 0,6 s, $v_{max}$ = 11 m/s).
 
 ## 5. Ampliación: E5 a tres vueltas
 
@@ -172,7 +172,7 @@ En negrita, el valor base.
 | 1 · Reconocimiento (6 m/s) | 34,6 | 0,60 |
 | 2 · Perfil sobre el mapa ($v_{max}$ 11) | 20,1 | 1,02 |
 | 3 · Más rápido en recta ($v_{max}$ 14) | **16,3** | 1,10 |
-| Referencia: pista conocida, mismos ajustes que la vuelta 3 | 16,1 | |
+| Referencia: pista conocida, mismos ajustes que la vuelta 3 | 16,1 | 0,83 |
 
 ![E5 a tres vueltas](figuras/E5_tres_vueltas.png)
 

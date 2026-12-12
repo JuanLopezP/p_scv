@@ -126,7 +126,7 @@ simularE2  →  controlVelocidadSimple  →  u = [Fx; delta fijo]  →  pasoCine
 | `simularE2` | Solo el nombre del PI (`controlVelocidadSimple`) | Ver §1.3 |
 | `controlVelocidadSimple` | Igual que en E1 | Ver §2.5 |
 | `pasoCinematico`, `pasoDinamico`, `informarVueltas` | Sin cambios | Se copian de la P2 |
-| Gráficas en el Live Script | 🔎 Las 4 gráficas de la P2 (trayectoria, r, a_y y ángulos de deriva) pasan de una figura con 4 subgráficas a 4 figuras separadas. Se añaden la animación (`animarE2`) y el radio medido de cada modelo con el % de subviraje en consola | 🔎 Cada gráfica se ve más grande y el subviraje queda con un número (cuánto más radio traza el dinámico) |
+| Gráficas en el Live Script | Las 4 gráficas de la P2 (trayectoria, r, a_y y ángulos de deriva) pasan de una figura con 4 subgráficas a 4 figuras separadas. Se añaden la animación (`animarE2`) y el radio medido de cada modelo con el % de subviraje en consola | Cada gráfica se ve más grande y el subviraje queda con un número (cuánto más radio traza el dinámico) |
 
 ---
 
@@ -156,6 +156,8 @@ generarPista  →  simularE3  →  controlLateral (PP | Stanley | LQR | MPC)  �
 | `p.k_st`, `p.ks_st` | 5, 1 m/s | Propio | Ganancias de Stanley |
 | `p.elegir_modelo` | 1–4 | Propio | Controlador lateral que usa el selector |
 | `p.lqr.R` | $1/\delta_{max}^2$ | Propio | Peso del volante en el LQR (regla de Bryson) |
+| `p.usar_perfil` | true / false | Propio | `true`: el mlx llama a `simularE3_perfil` y la consigna sale del perfil de velocidad. `false`: `simularE3` con `p.v_set` constante |
+| `p.perfil` | `eta`, `v_max`, `a_fren`, `t_ant` | Propio | Ajustes del perfil de velocidad (ver `04d`) |
 | `p.Kp_v` | 800 N/(m/s) | P4 | Ganancia proporcional del PI |
 | `p.Ki_v` | 200 N/m | P4 | Ganancia integral del PI |
 | `z0` | inicio de pista, v_set/2 | P4 | Sale sobre la línea central, orientado con la pista y a media velocidad |
@@ -166,6 +168,8 @@ generarPista  →  simularE3  →  controlLateral (PP | Stanley | LQR | MPC)  �
 | Función | Origen | Qué hace |
 |---|---|---|
 | `simularE3` | P4 | Bucle de la prueba: control lateral, PI, planta y error lateral hasta completar la vuelta |
+| `simularE3_perfil` | Propio (copia de `simularE3`) | Igual que `simularE3`, pero la consigna del PI sale de `velocidadPerfil` |
+| `perfilVelocidad`, `velocidadPerfil` | Propio | Calculan el perfil antes de correr y dan la consigna en cada paso (ver `04d`) |
 | `controlLateral` | Propio (en la P4 era el Pure Pursuit) | Selector del controlador lateral |
 | `controlLateralPP` | P4 (Pure Pursuit, propio) | Pure Pursuit de la P4 sin cambios, con `buscarPuntoAdelante` |
 | `controlVelocidadSimple` | P4 | PI de velocidad |
@@ -184,6 +188,7 @@ Los controladores Stanley, LQR y MPC y sus funciones auxiliares están descritos
 | Funciones de la P4 | `errorLateral` devuelve además el rumbo del tramo (`tang`). `generarPista` y `buscarPuntoAdelante` sin cambios | Stanley necesita el rumbo de la pista |
 | `controlVelocidadSimple` | La versión de la P4 tiene 5 entradas y lee `p.Kp_v`. La del proyecto tiene 6 (`ctrl`) y `simularE3` construye `ctrl` a partir de `p.Kp_v` y `p.Ki_v` | Un único PI para todas las pruebas (§1.3). ⚠ Si se usa el `simularE3` original de la P4, la llamada falla |
 | `p.v_set` | 7 m/s en lugar de 8 | Punto de partida de los barridos de velocidad |
+| Perfil de velocidad | Con `p.usar_perfil = true` el mlx usa `simularE3_perfil` en lugar de `simularE3` | `simularE3` no se toca: el perfil va en un simulador aparte (ver `04d`) |
 
 ---
 
@@ -241,7 +246,7 @@ simularE4  →  liderVel (líder)
 
 ### 6.1. En qué consiste
 
-Es el Autocross de E3, pero los controladores ya no reciben el estado real. Reciben el que estima un EKF a partir de un GPS ruidoso a 20 Hz y de una IMU. Además hay un obstáculo fijo sobre la línea central, a un 14 % de la vuelta, y el frenado de emergencia debe parar el coche antes de chocar cuando el tiempo hasta la colisión (TTC) baja de 2 s.
+Es el Autocross de E3, pero los controladores ya no reciben el estado real. Reciben el que estima un EKF a partir de un GPS ruidoso a 20 Hz y de una IMU. Además hay un obstáculo fijo sobre la línea central, al 90 % de la vuelta, y el frenado de emergencia debe parar el coche antes de chocar cuando el tiempo hasta la colisión (TTC) baja de 2 s.
 
 ### 6.2. Qué interviene
 
@@ -269,6 +274,8 @@ simularE5  →  sensores  →  estimadorEstado (EKF)  →  est
 | `p.v_set` | 8 m/s | P5 | Velocidad objetivo |
 | `p.elegir_modelo` | 1–4 | Propio | Controlador lateral |
 | `p.lqr.R` | $1000/\delta_{max}^2$ | Propio | Peso del volante del LQR con estado estimado: 1000 veces mayor que en E3 para que no persiga el ruido del GPS |
+| `p.usar_perfil` | true / false | Propio | `true`: el mlx llama a `simularE5_perfil`, que consulta el perfil con la posición estimada por el EKF. `false`: `simularE5` con `p.v_set` |
+| `p.perfil` | `eta` 0,7, `v_max` 11, `a_fren` 6, `t_ant` 0,6 | Propio | Ajustes más prudentes que en E3 por el ruido del GPS (ver `04d` §4) |
 | `p.Ld0`, `p.kLd`, `p.delta_max` | 2 m, 0,3 s, 0,5 rad | P5 | Iguales que en E3 |
 | `p.dt` | 0,002 s | P5 | Paso de integración |
 
@@ -277,6 +284,7 @@ simularE5  →  sensores  →  estimadorEstado (EKF)  →  est
 | Función | Origen | Qué hace |
 |---|---|---|
 | `simularE5` | P5 (allí `simularE4`) | Bucle de la prueba en el orden sensores → estimador → longitudinal → lateral → emergencia → planta |
+| `simularE5_perfil` | Propio (copia de `simularE5`) | Igual que `simularE5`, pero la consigna sale del perfil de velocidad |
 | `sensores` | P5 | Genera las medidas de GPS e IMU a partir del estado real |
 | `estimadorEstado` | P5 (propio, hecho en clase) | EKF que estima `[X, Y, ψ, vx]`. `vy` se pone a 0 y `r` es la medida del giróscopo |
 | `frenadoEmergencia` | P5 (propio, hecho en clase) | Calcula el TTC y, si baja del umbral, ordena frenar y lo mantiene (cerrojo) |
@@ -292,6 +300,8 @@ simularE5  →  sensores  →  estimadorEstado (EKF)  →  est
 | `simularE5` | Nombre (en la P5 es `simularE4`), control lateral por el selector y más señales guardadas | `simularE4` ya es el ACC. Con `p.elegir_modelo = 1` el resultado es el mismo que en la P5 |
 | `sensores`, `estimadorEstado`, `frenadoEmergencia` | Sin cambios de lógica | Se copian de la P5 |
 | `p.lqr.R` | 1000 veces mayor que en E3 | Con el estado estimado y el peso de E3, el LQR reaccionaba al ruido del GPS y saturaba el volante (ver `05`) |
+| Obstáculo (`idx_obs`) | Al 90 % de la vuelta en lugar del 14 % de la P5 | Así el coche recorre casi toda la pista antes de frenar y se ve mejor el comportamiento del EKF, con y sin perfil de velocidad (ver `05` §3) |
+| Perfil de velocidad | Con `p.usar_perfil = true` el mlx usa `simularE5_perfil` en lugar de `simularE5` | Igual que en E3, el simulador original no se toca |
 
 ---
 

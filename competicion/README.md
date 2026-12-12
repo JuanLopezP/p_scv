@@ -7,7 +7,7 @@ Versión de entrega para la competición. La carpeta contiene **solo** lo que ha
 | Bloque | Qué se usa |
 |---|---|
 | Planta | `pasoDinamico`, la bicicleta dinámica de la P2, **sin cambios**: `z_next = pasoDinamico(z, u, p, dt)`, con `z = [X, Y, psi, vx, vy, r]` y `u = [Fx, delta]`. |
-| Control lateral | **MPC**: modelo de bicicleta lineal en errores, previsión de curvatura, horizonte de 1 s (N = 20, Ts = 50 ms) y restricciones de volante (tope y velocidad de giro) resueltas con `quadprog`. La restricción de agarre está desactivada (`p.mpc.usar_agarre = false`). |
+| Control lateral | **MPC**: modelo de bicicleta lineal en errores, previsión de curvatura, horizonte de 1 s (N = 20, Ts = 50 ms) y restricciones de volante (tope y velocidad de giro) resueltas con `quadprog`. La restricción de agarre está desactivada (`p.mpc.usar_agarre = false`). Se elige frente al LQR por volante más suave y límites de dirección dentro del QP, a cambio de más error máximo (ver `docs/05` §5). |
 | Control longitudinal | PI con anti-windup en E1–E3 (`controlVelocidadSimple`) y ACC de la P3 en E4–E5 (`controlLongitudinal`). |
 | Consigna de velocidad | **Perfil de velocidad** en E3 y E5. Se calcula una vez con la curvatura de la pista (`perfilVelocidad`) y se consulta en cada paso (`velocidadPerfil`). En E5 se consulta con la posición **estimada** por el EKF. |
 | Estimación y seguridad (E5) | EKF con GPS + IMU (`sensores` + `estimadorEstado`) y frenado de emergencia por TTC (`frenadoEmergencia`), de la P5. |
@@ -23,14 +23,14 @@ Si `p.perfil` no existe, `perfilVelocidad` usa sus valores por defecto (0,85 / 1
 
 ## 2. Cómo se ejecuta
 
-1. En MATLAB, cambia la carpeta actual a `competicion/`. No hace falta añadir `matlab/` al path: la carpeta es autosuficiente.
+1. En MATLAB, cambia la carpeta actual a `competicion/`. No hace falta añadir `matlab/` al path, la carpeta es autosuficiente.
 2. Abre `competicion_scv.mlx` y ejecuta *Run All*, o prueba a prueba.
 
 Requisitos: MATLAB + Optimization Toolbox (`quadprog`). Si no está instalada, `resolverQP` resuelve el MPC sin restricciones y después satura el volante. El MPC no necesita la Control System Toolbox (`calcularLQR` resuelve Riccati sin `dlqr`).
 
 ## 3. Cómo meter este modelo en otro simulador
 
-Lo que necesita el profesor para usar el controlador en sus propios simuladores.
+Todo sigue siendo MATLAB. Esta sección es para quien quiera usar este coche (MPC + perfil) en **sus propios simuladores** en lugar de los de esta carpeta, por ejemplo los que se monten para la competición.
 
 ### 3.1 Control lateral (MPC)
 

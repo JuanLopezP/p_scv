@@ -1,7 +1,7 @@
 function [fig, ax] = av2_escena(nombre, resolucion, op)
 % AV2_ESCENA  Figura de tamaño fijo con cielo degradado de fondo y ejes 3D transparentes encima.
 %   [fig, ax] = av2_escena('E3 · Autocross', [1280 720])
-%   El tamaño fijo hace que el vídeo y la ventana se vean igual. Si tu pantalla es pequeña o
+%   El tamaño fijo hace que el vídeo y la ventana se vean igual. Si la pantalla es pequeña o
 %   tiene escalado de Windows alto, baja 'resolucion' (p. ej. [1024 576]).
     if nargin < 3, op = struct(); end
     T = av2_tema();

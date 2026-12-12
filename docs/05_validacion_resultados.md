@@ -144,7 +144,7 @@ La fila del MPC sale del live script con las mismas condiciones (8 m/s sin perfi
 
 En el live script dejo el obstáculo al 90 % de la vuelta para ver mejor el comportamiento del EKF con y sin perfil de velocidad. Ahí el MPC da 0,80 m de error máximo y para a 15,1 m.
 
-Con el estado estimado, el LQR con R normal tiene el volante en el tope el 70 % del tiempo y es el peor de los cuatro. Subiendo R × 1000 deja de saturar y pasa a ser el mejor (0,16 m de error máximo) con el volante más suave (2,8 rad/s). Es la misma conclusión que en §2.3, ahora en la prueba completa.
+Con el estado estimado, el LQR con R normal tiene el volante en el tope el 70 % del tiempo y es el peor de los cuatro primeros (PP, Stanley y los dos LQR). Subiendo R × 1000 deja de saturar y pasa a ser el mejor (0,16 m de error máximo) con el volante más suave (2,8 rad/s). Es la misma conclusión que en §2.3, ahora en la prueba completa.
 
 El frenado de emergencia funciona con todos: con PP, Stanley y LQR el coche para a unos 15 m del obstáculo y con el MPC a 13 m. Es lógico que sean parecidos, porque el AEB depende del EKF y del freno, no del control lateral. 
 
@@ -182,12 +182,12 @@ La vuelta 3 tarda solo 0,2 s más que si conociera la pista desde el principio. 
 | Controlador | Lo mejor | Lo peor | Dónde lo usaría |
 |---|---|---|---|
 | PP | Simple y muy tolerante al ruido (0 % de saturación con EKF) | Recorta siempre las curvas: unos 0,6 m de error | Primera vuelta, para explorar |
-| Stanley | 4–5 veces menos error que el PP | Volante nervioso y se descontrola a 10 m/s (1,05 m) | Pistas lentas, como apoyo |
-| LQR final | El que menos error tiene hasta 9 m/s (1,5 cm a 7 m/s) | Persigue el ruido del EKF si R no se sube | E3 y, con R × 1000, E5 |
+| Stanley | Unas 3 veces menos error medio que el PP hasta 9 m/s (pico entre 2 y 5 veces menor) | Volante nervioso y se descontrola a 10 m/s (1,05 m) | Pistas lentas, como apoyo |
+| LQR final | El que menos error tiene hasta 8 m/s (1,5 cm a 7 m/s) | Persigue el ruido del EKF si R no se sube | E3 y, con R × 1000, E5 |
 | MPC + agarre | Volante suave y respeta los límites del coche | 5 ms de cálculo; error máximo doble que el LQR en E3 y triple en E5 | Cerca del límite de agarre, con buen estado |
 
 **Resultados:**
-- El LQR es el que menos error tiene hasta 9 m/s: 1,5 cm a 7 m/s, 10 veces menos que Stanley.
+- El LQR es el que menos error tiene hasta 8 m/s: 1,5 cm a 7 m/s, 10 veces menos que Stanley.
 - A 9–10 m/s todos llegan al tope de agarre (1,43 g). Ningún control lateral lo evita, solo el MPC con agarre mejora algo.
 - Con el estado estimado, el LQR solo funciona subiendo R × 1000. Entonces es el mejor también en E5.
 - El perfil de velocidad baja la vuelta de E3 (30,2 a 12,5 s) sin empeorar el error.
@@ -195,6 +195,7 @@ La vuelta 3 tarda solo 0,2 s más que si conociera la pista desde el principio. 
 **Opiniones de diseño:**
 - En este circuito el LQR es suficiente para seguir la línea. El MPC compensa cuando se trabaja cerca del límite de agarre, que es donde más se puede ganar.
 - La mayor mejora no vino del control lateral, sino de la velocidad. Pasar de 7 m/s fijos a un perfil ahorra 17,7 s por vuelta. Cambiar de controlador, a la misma velocidad, no cambia el tiempo.
+- **Por qué el MPC en la versión de competición.** Con el perfil de velocidad el tiempo de vuelta no depende del controlador lateral, así que elijo por cómo conduce. El MPC mueve el volante tres veces más suave que el LQR (0,7 frente a 2,1 rad/s a 8 m/s), se anticipa a la curva que viene y respeta el tope y la velocidad de giro del volante dentro del QP, que es lo que pediría una dirección real. El precio es más error máximo: 2,2 cm con el perfil en E3 (lejos de los conos), pero en E5 el MPC llega a 0,58 m frente a los 0,16 m del LQR con R × 1000 (mismas condiciones, §3) y a 0,80 m con el perfil, cerca de los 0,9 m en los que tocaría conos. Es un compromiso, no el controlador con menos error.
 
 **Límites del trabajo:**
 - Todo es simulación, con un modelo de neumático simple.

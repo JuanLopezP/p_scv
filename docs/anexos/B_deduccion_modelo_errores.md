@@ -56,10 +56,18 @@ $$
 
 La matriz B tiene ceros en el error lateral y en el error de rumbo ya que los cambios en la dirección no producen cambios inmediatos en esas variables. Los cambios ocurren en los siguientes instantes de la simulación. 
 
-**Paso 3. Discretización** (para el controlador digital y el MPC), con Euler como `pasoDinamico`:
+**Paso 3. Discretización.** Se hace de dos formas, según el paso:
+
+- **LQR N0–N3** (`modeloEuler.m`), con Euler y el mismo $\Delta t$ = 2 ms que `pasoDinamico`:
 
 $$
 x_{k+1} = A_d\,x_k + B_d\,\delta_k + E_d\,\dot\psi_{ref,k},\qquad A_d \approx I + A\,\Delta t,\quad B_d \approx B\,\Delta t,\quad E_d \approx E\,\Delta t
+$$
+
+- **LQR N4 y MPC** (`modeloErrores.m`), de forma exacta con retención de orden cero, usando la exponencial de matriz (`expm`). El N4 la usa con el paso de la planta (2 ms), donde da casi lo mismo que Euler. El MPC la necesita porque trabaja con $T_s$ = 50 ms, y con un paso tan largo Euler ya no vale (ver [01](../01_analisis_planta.md) §5):
+
+$$
+\exp\!\left(\begin{bmatrix} A & [B\ E] \\ 0 & 0 \end{bmatrix} T_s\right) = \begin{bmatrix} A_d & [B_d\ E_d] \\ 0 & I \end{bmatrix}
 $$
 
 | Símbolo | Significado | Unidades |

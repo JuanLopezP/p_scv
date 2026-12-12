@@ -9,7 +9,7 @@ function hist = simularE5_vueltas(z0, p, centro, dt)
 %       Perfil de velocidad sobre el mapa con los ajustes prudentes de E5 (p.perfil).
 %   Vuelta 3 y siguientes: adaptarPerfil sube (o baja) v_max (y eta si d_eta > 0) según el error lateral
 %       medio que el coche ESTIMA respecto al mapa en la vuelta anterior.
-% Hipótesis (declararla en la memoria): en la vuelta 1 el control lateral usa la línea
+% Hipótesis: en la vuelta 1 el control lateral usa la línea
 % central 'centro' solo de forma local (el punto de anticipación, el tramo cercano). Equivale
 % a ver bien los conos cercanos, pero sin mapa global: por eso no hay perfil en esa vuelta.
 % Con p.vueltas.modo = 'conocido' el coche tiene el path desde el principio (referencia:

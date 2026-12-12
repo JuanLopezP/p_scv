@@ -6,9 +6,9 @@ function animarE4(hist, p, varargin)
 %     'video', 'e4.mp4'  'fps', 30  'velocidad', 1  'foto', t  'fotoArchivo', 'x.png'
 %     'resolucion', [1280 720]  'titulo'  'subtitulo'  'bucle'
 %
-%   Rojo = ego (tu coche, con ACC). Azul = líder (perfil liderVel).
+%   Rojo = ego (coche con ACC). Azul = líder (perfil liderVel).
 %   Cinta en el asfalto entre los dos coches = separación, con el color de la política de
-%   distancia de tu ACC: verde si gap >= d_des, naranja si d0 <= gap < d_des, rojo si gap < d0,
+%   distancia del ACC: verde si gap >= d_des, naranja si d0 <= gap < d_des, rojo si gap < d0,
 %   con d_des = d0 + h*v_ego (hist.d_des). Marca verde transversal = dónde "debería" estar el
 %   ego (X_lider - d_des): referencia derivada de tus parámetros, no un resultado del profesor.
 %   Ojo: hist.gap es distancia entre CG (X_lider - X_ego), no entre parachoques.
@@ -37,7 +37,7 @@ function animarE4(hist, p, varargin)
     Xdes = hist.Xl - hist.d_des;
 
     %% Escena: carretera recta de dos carriles
-    [fig, ax] = av2_escena('E4 · ACC v2', op.resolucion, op);
+    [fig, ax] = av2_escena('E4 · ACC', op.resolucion, op);
     Xmax = max(hist.Xl) + 40;  W = 3.6;
     av2_cesped(ax, [-40 Xmax+80], [-60 60], 10);
     av2_cinta(ax, [-30 W; Xmax W], [-30 -W; Xmax -W], 0, T.asfalto);
@@ -74,7 +74,7 @@ function animarE4(hist, p, varargin)
     S.sg = av2_serie(fig, [0.70 0.02 0.288 0.40], 'SEPARACIÓN: REAL vs DESEADA', 'distancia [m]', hist.t, ...
                      {hist.gap, hist.d_des}, [T.acento; T.fantasma], refG);
     if op.leyenda
-        it = {T.coche1, 'ego: tu coche con ACC', 'coche'; T.coche2, 'líder (perfil liderVel)', 'coche'; ...
+        it = {T.coche1, 'ego: coche con ACC', 'coche'; T.coche2, 'líder (perfil liderVel)', 'coche'; ...
               T.ok, 'separación \geq d_{des}', 'linea'; T.aviso, 'd_0 \leq separación < d_{des}', 'linea'; ...
               T.peligro, 'separación < d_0', 'linea'; T.fantasma, 'posición deseada (X_{líder} - d_{des})', 'linea'};
         av2_leyenda(fig, it);

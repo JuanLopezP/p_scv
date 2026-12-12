@@ -30,7 +30,7 @@ Lista completa, con el nombre de cada variable en el código: [nomenclatura](nom
 
 ## 1. Qué es el MPC y qué añade al LQR
 
-El MPC (control predictivo) usa el mismo modelo interno que el LQR, la bicicleta en errores de [05](04_modelo_propuesto.md) §1. Lo que cambia es cómo decide el volante. Cada $T_s$ = 0,05 s repite cuatro pasos:
+El MPC (control predictivo) usa el mismo modelo interno que el LQR, la bicicleta en errores de [04](04_modelo_propuesto.md) §1. Lo que cambia es cómo decide el volante. Cada $T_s$ = 0,05 s repite cuatro pasos:
 
 1. **Mide** el estado actual $x_0$ (los cuatro errores).
 2. **Predice** con el modelo interno cómo evolucionará el coche durante los $N$ pasos siguientes para una secuencia de volantes $\delta_0 \dots \delta_{N-1}$.
@@ -141,9 +141,9 @@ Con $N$ = 20 los tamaños son: $X$ 80×1, $\Phi$ 80×4, $\Gamma$ y $\Lambda$ 80�
 
 - La prueba (a) comprueba que las matrices están bien montadas.
 - La (b) mide cuánto se equivoca el modelo interno frente a la planta.
-- En la prueba (c) el neumático no satura.
+- En la prueba (b) el neumático no satura, así que el error es solo de la linealización y de suponer $v_x$ constante.
 
-**Resultado:** la fórmula reproduce exactamente el modelo interno. Frente a la planta real se equivoca unos milímetros en zona lineal, sobre todo por suponer $v_x$ constante.
+**Resultado:** la fórmula reproduce exactamente el modelo interno. Frente a la planta real se equivoca entre 4 mm y 2 cm en zona lineal (más cuanto más volante), sobre todo por suponer $v_x$ constante.
 
 **Por qué tiene estas limitaciones:** la predicción es tan buena como el modelo interno. Es lineal y supone $v_x$ constante. Cuando el neumático satura (horquilla a 8 m/s o más) el modelo se equivoca, y el MPC optimiza sobre una predicción equivocada. Esto se ve en el nivel 3.
 

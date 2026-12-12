@@ -8,7 +8,7 @@ function animarE1(hist, p, ctrl, varargin)
 %     'fps', 30  'velocidad', 1  'foto', t  'fotoArchivo', 'x.png'  'resolucion', [1280 720]
 %     'titulo', 'subtitulo', 'bucle'
 %
-%   Rojo = tu simulación (hist). Verde translúcido = referencia ideal calculada aquí (la misma
+%   Rojo = simulación (hist). Verde translúcido = referencia ideal calculada aquí (la misma
 %   de animarE1): acelera a tope (Fx_drive_max limitado por agarre), mantiene ctrl.v_cru y
 %   frena a tope de agarre justo a tiempo para parar en p.x_box, con las resistencias de
 %   pasoDinamico. Es una referencia de diseño (opinión), no un resultado del profesor.
@@ -46,7 +46,7 @@ function animarE1(hist, p, ctrl, varargin)
     t_meta = interp1([-1 hist.x], [0 hist.t], p.x_meta, 'linear', NaN);   % instante de cruce de meta
 
     %% Escena
-    [fig, ax] = av2_escena('E1 · Aceleración v2', op.resolucion, op);
+    [fig, ax] = av2_escena('E1 · Aceleración', op.resolucion, op);
     Xmax = max([p.x_box, max(hist.x), id.x(end)]) + 25;
     W = 2.5;
     av2_cesped(ax, [-40 Xmax+60], [-50 50]);
@@ -89,7 +89,7 @@ function animarE1(hist, p, ctrl, varargin)
     Ts = {hist.t, id.t};  Fs = {hist.Fx, id.Fx};
     S.sf = av2_serie(fig, [0.70 0.02 0.288 0.395], 'FUERZA LONGITUDINAL', 'F_x [N]', Ts(1:nS), Fs(1:nS), cols(1:nS,:), refF);
     if op.leyenda
-        it = {T.coche1, 'tu simulación (hist)', 'coche'};
+        it = {T.coche1, 'simulación (hist)', 'coche'};
         if op.fantasma, it = [it; {T.fantasma, 'referencia ideal (cálculo propio)', 'fantasma'}]; end
         it = [it; {[], 'estela: velocidad (azul lento, rojo rápido)', 'velocidad'}; ...
               {T.naranja, 'orden de frenada (x_{fren})', 'linea'}; {[0.55 0.30 0.30], 'caja de frenada (hasta x_{box})', 'coche'}];
@@ -123,7 +123,7 @@ function S = dibujar(S, k, dtSim)
     else, fase = 'CRUCERO'; end
     leyenda = '';
     if ~isempty(S.carI)
-        leyenda = sprintf('   \\color[rgb]{%.2f %.2f %.2f}\\bullet tu simulación  \\color[rgb]{%.2f %.2f %.2f}\\bullet ideal', T.coche1, T.fantasma);
+        leyenda = sprintf('   \\color[rgb]{%.2f %.2f %.2f}\\bullet simulación  \\color[rgb]{%.2f %.2f %.2f}\\bullet ideal', T.coche1, T.fantasma);
     end
     av2_actCabecera(S.cab, t, sprintf('%s · x = %.1f m · F_x = %+.0f N%s', fase, X, h.Fx(kr), leyenda));
     if parado

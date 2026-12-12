@@ -47,7 +47,7 @@ function animarE2(hist, geom, p, varargin)
     tt = hist.t;  if hayCin && op.histCin.t(end) > tt(end), tt = op.histCin.t; end
 
     %% Escena
-    [fig, ax] = av2_escena('E2 · Skidpad v2', op.resolucion, op);
+    [fig, ax] = av2_escena('E2 · Skidpad', op.resolucion, op);
     Rm = geom.R_out + 25;
     av2_cesped(ax, [-Rm Rm], [-Rm Rm], 6);
     th = linspace(0, 2*pi, 121)';  th(end) = [];

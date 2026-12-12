@@ -5,7 +5,7 @@ function c = av2_tema()
     c.asfalto  = [0.30 0.31 0.33];   c.linea   = [0.95 0.95 0.95];
     c.azul     = [0.05 0.28 0.85];   c.amarillo = [1.00 0.80 0.05];     % conos FS
     c.naranja  = [1.00 0.42 0.05];
-    c.coche1   = [0.82 0.07 0.12];   c.coche2  = [0.10 0.42 0.92];      % tu coche / comparado
+    c.coche1   = [0.82 0.07 0.12];   c.coche2  = [0.10 0.42 0.92];      % coche simulado / comparado
     c.fantasma = [0.10 0.78 0.35];   c.ekf     = [0.90 0.20 0.90];
     c.carbono  = [0.12 0.12 0.13];
     c.panel    = [0.07 0.08 0.10];   c.panelAlfa = 0.78;

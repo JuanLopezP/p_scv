@@ -46,7 +46,7 @@ function animarE5(hist, centro, cono_izq, cono_der, obst, p, varargin)
     k_aeb = find(hist.stop, 1);
 
     %% Escena
-    [fig, ax] = av2_escena('E5 · EKF + AEB v2', op.resolucion, op);
+    [fig, ax] = av2_escena('E5 · EKF + AEB', op.resolucion, op);
     info = av2_pistaCerrada(ax, centro, cono_izq, cono_der, op.sepConos);
     set(ax, 'XLim', info.xr, 'YLim', info.yr, 'ZLim', [-1 60]);
     [~, io] = min(hypot(centro(:,1) - obst.X, centro(:,2) - obst.Y));

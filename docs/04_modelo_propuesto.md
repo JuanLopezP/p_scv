@@ -34,7 +34,7 @@ Lista completa, con el nombre de cada variable en el código: [nomenclatura](nom
 
 Se utiliza un modelo simplificado: es igual que la planta `pasoDinamico`, pero linealizado y escrito en otras coordenadas (errores respecto a la pista). Esto se hace por tres razones principalmente:
 
-- **LQR y MPC necesitan un modelo lineal** $x_{k+1} = A\,x_k + B\,u_k$, y `pasoDinamico` no lo es al tener `atan` en las derivas, la saturación del neumático y los $\sin\psi$, $\cos\psi$ en las derivadas de $X$ e $Y$.
+- **LQR y MPC necesitan un modelo lineal** $x_{k+1} = A\,x_k + B\,u_k$, y `pasoDinamico` no lo es al tener la saturación del neumático, las derivas divididas entre $v_x$, los productos $v_y r$ y $v_x r$ y los $\sin\psi$, $\cos\psi$ en las derivadas de $X$ e $Y$.
 - **Las coordenadas del objetivo.** El objetivo del LQR es llevar el estado a $x = 0$. Si lo estudiamos en coordenadas globales $(X, Y, \psi)$, $x = 0$ implica irse al origen del mapa y no mantenerse sobre la pista, y el objetivo cambia en cada instante: hay una $X$, $Y$ y $\psi$ deseadas distintas en cada punto. Con el modelo de bicicleta en errores, en cambio, el objetivo es siempre $x = 0$ (estar sobre la pista) y la pista solo entra por su curvatura $\kappa$.
 - **El coste de cálculo.** Con un modelo lineal es mucho más sencillo calcular la $K$ del LQR y el QP del MPC.
 
@@ -71,4 +71,4 @@ El modelo es casi exacto mientras el neumático es lineal, y llega a errores de 
 | [04c](04c_mpc_por_niveles.md) | MPC, niveles 1 → 4 |
 | [04d](04d_perfil_velocidad.md) | Perfil de velocidad (control longitudinal) y E5 a tres vueltas |
 
-Plantilla y convenciones de estos documentos: [README de docs](README.md).
+Convenciones de estos documentos: [README de docs](README.md).

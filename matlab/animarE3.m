@@ -54,7 +54,7 @@ function animarE3(hist, centro, cono_izq, cono_der, p, varargin)
     [~, il] = max(cellfun(@(h) h.t(end), H));  tt = H{il}.t;     % reloj = la simulación más larga
 
     %% Escena
-    [fig, ax] = av2_escena('E3 · Autocross v2', op.resolucion, op);
+    [fig, ax] = av2_escena('E3 · Autocross', op.resolucion, op);
     info = av2_pistaCerrada(ax, centro, cono_izq, cono_der, op.sepConos);
     semi = info.semi;
     set(ax, 'XLim', info.xr, 'YLim', info.yr, 'ZLim', [-1 60]);
