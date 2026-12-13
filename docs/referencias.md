@@ -33,3 +33,22 @@ Fuentes citadas en la documentación del proyecto. Las marcadas con *(externa)* 
 - Atharva-05. (2022). *stanley_control* [Repositorio de GitHub, Python/ROS]. https://github.com/Atharva-05/stanley_control
 - MathWorks. (s. f.). *Vehicle Path Tracking Using Stanley Controller* [Repositorio de GitHub, Simulink; requiere Automated Driving Toolbox y Vehicle Dynamics Blockset]. https://github.com/mathworks/vehicle-stanley-controller
 - Brunton, S. *Control Bootcamp* (YouTube): vídeo de LQR y vídeo de MPC.
+
+## 4. Uso de herramientas de inteligencia artificial
+
+Durante el proyecto he utilizado herramientas de IA generativa como apoyo:
+
+- **Claude (Anthropic)**, como tutor técnico y asistente: explicación de conceptos
+  (LQR, MPC, EKF), revisión y corrección de la documentación, apoyo en la
+  escritura y depuración del código MATLAB, y preparación de la presentación.
+- **Gemini (Google)**, para buscar referencias e información en línea y para
+  contrastar información.
+- **ChatGPT (OpenAI)**, para obtener información y entender los conceptos.
+
+Las decisiones de diseño, la ejecución de las simulaciones y la interpretación
+de los resultados son mías. Todos los resultados que aparecen en el repositorio
+salen de los scripts incluidos y se pueden reproducir.
+
+- Anthropic. (2026). *Claude* [Modelo de lenguaje de gran tamaño]. https://claude.ai
+- Google. (2026). *Gemini* [Modelo de lenguaje de gran tamaño]. https://gemini.google.com
+- OpenAI. (2026). *ChatGPT* [Modelo de lenguaje de gran tamaño]. https://chatgpt.com
